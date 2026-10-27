@@ -1,0 +1,5 @@
+# Keep LF in the repository so Windows checkouts do not show whole-file diffs.
+* text=auto eol=lf
+*.png binary
+*.webm binary
+*.xlsx binary
