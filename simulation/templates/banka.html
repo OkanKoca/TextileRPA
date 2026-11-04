@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% set title = "Banka hareketleri" %}
+{% block content %}
+<section class="card grid-card" aria-labelledby="bank-title">
+  <div class="list-head">
+    <h2 id="bank-title">Gelen havaleler</h2>
+    <a class="text-link" href="/magaza?no={{ order.number }}">{{ order.number }} · Mağazaya dön {{ icon('arrow') }}</a>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Gelen havaleler">
+    <table aria-labelledby="bank-title">
+      <thead><tr><th>Hareket no</th><th>Gönderen</th><th class="numeric">Tutar</th><th>Açıklama</th><th>Eşleşen sipariş</th></tr></thead>
+      <tbody>
+        {% for movement in movements %}
+        <tr data-testid="movement">
+          <th scope="row" data-testid="ref">{{ movement.ref }}</th>
+          <td data-testid="sender">{{ movement.sender }}</td>
+          <td data-testid="amount" class="numeric">{{ movement.amount|money }}</td>
+          <td data-testid="order-no">{{ movement.order_no or '—' }}</td>
+          <td data-testid="matched">{{ movement.matched or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

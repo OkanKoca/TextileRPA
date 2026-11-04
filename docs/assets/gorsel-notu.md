@@ -1,4 +1,16 @@
-# Sipariş akışı ve panel taslağı
+# Sipariş akışı, panel taslağı ve ürün görseli
+
+[Demo tişörtünü](../../simulation/static/tisort.png) yerleşik `image_gen` aracıyla oluşturduk.
+
+<details>
+<summary>Ürün görselinin üretim komutu</summary>
+
+```text
+Use case: product-mockup
+Create one photorealistic square retail catalogue photograph of a single neatly folded plain black cotton crew-neck T-shirt, lying centered and upright on a seamless warm light stone cream background. The collar is clearly visible near the top of the folded shirt. Show the complete folded garment, surrounded by a small even margin of empty background on every side. Slightly angled overhead studio view, soft natural daylight from upper left, a delicate short shadow, detailed true black knitted cotton texture, subtle creases and realistic ribbed collar stitching. Minimalist premium textile product photography for an e-commerce simulation. No print, no text, no visible labels, no tags, no logos, no branding, no people, no hands, no other objects, no props or interface elements.
+```
+
+</details>
 
 [Sipariş akışını](akis.png) ve [örnek paneli](panel.png) yerleşik OpenAI görsel üretim aracıyla (`image_gen`) oluşturduk. Paneldeki saatler kurgusaldır.
 

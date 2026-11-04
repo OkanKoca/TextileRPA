@@ -1,0 +1,13 @@
+anyio==4.16.0
+colorama==0.4.6
+h11==0.16.0
+httpcore2==2.18.1
+httpx2==2.18.1
+idna==3.22
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+pygments==2.21.0
+pytest==9.2.0
+truststore==0.10.5
+typing-extensions==4.16.0

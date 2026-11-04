@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% set title = "Siparişler" %}
+{% block content %}
+<section class="card grid-card" aria-labelledby="list-title">
+  <div class="list-head">
+    <h2 id="list-title">{{ orders|length }} sipariş</h2>
+    <label class="filter">Ara <input type="search" placeholder="Sipariş no veya müşteri" aria-controls="orders"></label>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Sipariş listesi">
+    <table aria-labelledby="list-title" id="orders">
+      <thead>
+        <tr><th>Sipariş no</th><th>Müşteri</th><th class="numeric">Tutar</th><th>Durum</th><th>Ödeme</th><th>Fatura</th><th>Kargo</th></tr>
+      </thead>
+      <tbody>
+        {% for item, bill_no, code in orders %}
+        <tr data-testid="order-row">
+          <th scope="row"><a data-testid="order-link" href="/magaza?no={{ item.number }}">{{ item.number }}</a></th>
+          <td data-testid="customer">{{ item.customer }}</td>
+          <td data-testid="amount" class="numeric">{{ item.total|money }}</td>
+          <td data-testid="order-state">{{ item.state }}</td>
+          <td><span data-testid="payment" class="status{% if item.paid %} complete{% endif %}">{{ 'Ödendi' if item.paid else 'Bekliyor' }}</span></td>
+          <td>{{ bill_no or '—' }}</td>
+          <td>{{ code or ('Kargo Hazır' if item.ready else '—') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p hidden class="empty" role="status">Aramanızla eşleşen sipariş yok.</p>
+</section>
+{% endblock %}

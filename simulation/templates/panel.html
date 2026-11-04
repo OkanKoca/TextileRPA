@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% set erp = page == 'erp' %}
+{% set title = 'Stok ve fatura' if erp else 'Sipariş takibi' %}
+{% set has_address = order.address and order.address|trim %}
+{% set available = stock >= order.quantity %}
+{% set can_proceed = order.state == "Aktif" and order.paid and has_address and (invoice or available) %}
+{% macro step(label, state, note, detail='', testid='') %}
+<li class="{{ state }}"{% if state == 'current' %} aria-current="step"{% endif %}>
+  <span class="marker">{{ icon('check' if state == 'done' else 'clock' if state == 'current' else 'alert' if state == 'blocked' else 'dot') }}</span>
+  <div>
+    <strong>{{ label }}</strong><span class="note"{% if testid %} data-testid="{{ testid }}"{% endif %}>{{ note }}</span>
+    {% if detail %}<span class="note invoice-line">{{ detail }}</span>{% endif %}
+  </div>
+</li>
+{% endmacro %}
+{% block content %}
+    <div class="workspace">
+      <section class="card product" aria-labelledby="product-title">
+        <img class="photo" src="/static/tisort.png" alt="{{ order.color }} {{ order.product }}">
+        <div class="summary">
+          <h2 id="product-title">{{ order.product }}</h2>
+          <p class="variant"><span class="swatch"></span>{{ order.color }} · {{ order.size }} beden · {{ order.quantity }} adet</p>
+          <p class="sku">Ürün kodu <span>{{ order.sku }}</span></p>
+          <p class="amount">Sipariş toplamı <strong>{{ order.total|money }}</strong></p>
+          <dl class="facts">
+            <div><dt>Müşteri</dt><dd data-testid="customer">{{ order.customer }}</dd></div>
+            <div><dt>Sipariş</dt><dd data-testid="order-state">{{ order.state }}</dd></div>
+            <div><dt>Ödeme</dt><dd data-testid="payment">{{ 'Ödendi' if order.paid else 'Bekliyor' }}</dd></div>
+            <div><dt>Geçen süre</dt><dd><span data-testid="hours">{{ order.hours }}</span> saat</dd></div>
+          </dl>
+        </div>
+      </section>
+      <section class="card process" aria-labelledby="process-title">
+        <div class="section-title">
+          <h2 id="process-title">{{ 'Fatura kontrolü' if erp else 'Sipariş süreci' }}</h2>
+          <span class="status{% if order.ready %} complete{% endif %}">
+            {{ 'Kargo Hazır' if order.ready else 'Hazırlanıyor' if can_proceed else 'Bekliyor' }}
+          </span>
+        </div>
+        <ol class="timeline">
+          {{ step('Ödeme alındı' if order.paid else 'Ödeme bekleniyor',
+                  'done' if order.paid else 'blocked', order.payment ~ ' · ' ~ (order.total|money)) }}
+          {% if erp or invoice %}
+            {{ step('Stok kontrol edildi' if invoice else 'Stok yeterli' if available else 'Stok yetersiz',
+                    'done' if invoice or available else 'blocked',
+                    ('Kalan stok' if invoice else 'Depo stoğu') ~ ' · ' ~ stock ~ ' adet') }}
+          {% else %}
+            {{ step('Stok kontrolü', 'current' if order.paid else 'waiting', 'ERP ekranında kontrol edilecek') }}
+          {% endif %}
+          {% if invoice %}
+            {{ step('Fatura oluşturuldu', 'done',
+                    invoice.number ~ ' · ' ~ (invoice.total|money) ~ ' · ' ~ (invoice.issued_at|local_time),
+                    'Fatura kalemi · ' ~ invoice.sku ~ ' · ' ~ invoice.quantity ~ ' adet') }}
+          {% else %}
+            {{ step('Fatura bekleniyor', 'current' if erp and can_proceed else 'waiting',
+                    'Ödeme, adres ve stok bilgilerini kontrol edin' if not can_proceed else
+                    'Faturadan sonra stok · ' ~ (stock - order.quantity) ~ ' adet' if erp else 'Kargo hazırlığı için gerekli') }}
+          {% endif %}
+          {{ step('Kargo hazır' if order.ready else 'Teslimat adresi',
+                  'done' if order.ready else 'blocked' if not has_address else 'current' if invoice else 'waiting',
+                  order.address if has_address else 'Adres eksik', testid='address') }}
+        </ol>
+        {% if erp %}
+        <dl class="facts">
+          <div><dt>ERP kaydı</dt><dd data-testid="cancel-status">{{ 'İptal edildi' if cancelled else 'Açık' }}</dd></div>
+          <div><dt>Mağaza stoğu</dt><dd><span data-testid="store-stock">{{ store }}</span> adet</dd></div>
+          {% if transfer %}<div><dt>Transfer talebi</dt><dd data-testid="transfer">{{ transfer.number }}</dd></div>{% endif %}
+        </dl>
+        {% endif %}
+        <div class="actions">
+          {% if order.state != 'Aktif' %}
+            {% if order.state != 'İptal' %}
+              <p class="warning">İptal onayı bekleniyor. Hazırlık durduruldu.</p>
+            {% elif not erp %}
+              <a class="primary" href="/erp?no={{ order.number }}">ERP’de iptali kontrol et {{ icon('arrow') }}</a>
+            {% elif cancelled %}
+              <p class="success">{{ icon('check') }} İptal ERP’ye kaydedildi.</p>
+            {% elif order.paid or invoice or incoming %}
+              <p class="warning">Ödeme veya fatura var. Personel incelemesi gerekiyor.</p>
+            {% else %}
+              {{ post('/erp/iptal', 'İptali kaydet') }}
+            {% endif %}
+          {% elif not erp and not order.paid and order.payment == 'Havale' %}
+            <a class="text-link" href="/banka?no={{ order.number }}">Havaleleri kontrol et {{ icon('arrow') }}</a>
+            {% if order.hours >= 72 %}<p class="warning">72 saat doldu. Müşteri hizmetlerine bildirin.</p>{% endif %}
+            <form class="match" method="post" action="/magaza/odeme?no={{ order.number }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <label>Hareket no<input name="movement" required maxlength="32" autocomplete="off" placeholder="HV-…"></label>
+              <button class="primary" type="submit">Ödemeyi onayla</button>
+            </form>
+          {% elif erp and invoice %}
+            <a class="primary" href="/magaza?no={{ order.number }}">Mağazaya dön {{ icon('arrow') }}</a>
+          {% elif not erp and not invoice %}
+            <a class="primary" href="/erp?no={{ order.number }}">ERP’ye geç {{ icon('arrow') }}</a>
+          {% elif order.ready %}
+            <a class="primary" href="/kargo?no={{ order.number }}">Kargoya geç {{ icon('arrow') }}</a>
+          {% elif can_proceed %}
+            {{ post('/erp/fatura', 'Fatura Oluştur', 'bill') if erp else post('/magaza/hazir', 'Kargo Hazır Yap', 'box') }}
+          {% elif erp and order.paid and has_address and not available %}
+            {% if transfer %}<p class="success">Transfer talebi alındı. Depoya giriş bekleniyor.</p>
+            {% elif store + stock >= order.quantity %}{{ post('/erp/transfer', 'Transfer iste', 'box') }}
+            {% else %}<p class="warning">Stok yetersiz. Siparişi personel incelemeli.</p>{% endif %}
+          {% else %}
+            <p class="warning">Sipariş bilgileri doğrulanmadan işlem yapılamaz.</p>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+{% endblock %}

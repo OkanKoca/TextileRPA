@@ -1,0 +1,13 @@
+from alembic import context
+
+from simulation.db import Base, engine
+
+
+with engine.connect() as connection:
+    context.configure(
+        connection=connection,
+        target_metadata=Base.metadata,
+        include_schemas=True,
+    )
+    with context.begin_transaction():
+        context.run_migrations()
