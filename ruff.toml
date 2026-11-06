@@ -1,0 +1,10 @@
+# Lint only for real defects. Formatting stays as written.
+line-length = 125
+target-version = "py312"
+
+[lint]
+select = ["E4", "E7", "E9", "E501", "F"]
+
+[lint.per-file-ignores]
+# Pytest fixtures may be imported into test modules, where they look unused.
+"tests/*" = ["F401", "F811"]
