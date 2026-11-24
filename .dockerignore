@@ -1,0 +1,15 @@
+**
+!requirements*.txt
+!robot/
+!robot/**
+!control/
+!control/**
+!alembic.ini
+!migrations/
+!migrations/**
+!simulation/
+!simulation/**
+!tests/
+!tests/**
+**/__pycache__/
+**/*.pyc
