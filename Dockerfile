@@ -21,7 +21,7 @@ RUN pip install --no-cache-dir -r requirements-test.txt
 COPY tests tests
 COPY control control
 USER 10001
-CMD ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "--ignore=tests/test_robot.py", "--ignore=tests/test_batch.py"]
+CMD ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "--ignore=tests/test_robot.py", "--ignore=tests/test_batch.py", "--ignore=tests/test_robot_cli.py"]
 
 FROM python:3.12-slim AS browser
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PLAYWRIGHT_BROWSERS_PATH=/opt/browsers HOME=/tmp
@@ -54,7 +54,7 @@ COPY tests tests
 COPY control control
 COPY robot robot
 USER 10001
-CMD ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "tests/test_robot.py", "tests/test_batch.py"]
+CMD ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "tests/test_robot.py", "tests/test_batch.py", "tests/test_robot_cli.py"]
 
 FROM simulation AS runtime
 USER 10001

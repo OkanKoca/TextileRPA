@@ -1,0 +1,33 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+        with:
+          version: "0.17.7"
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulation and API tests
+        run: docker compose run --build --rm tests
+      - name: Robot tests with Chromium
+        run: docker compose run --build --rm robot-tests
+      - name: Dashboard type check and build
+        run: docker compose build web
+      - name: Stop services
+        if: always()
+        run: docker compose down --volumes
