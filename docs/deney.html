@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextileRPA · Sipariş hazırlama deneyi</title>
+<style>
+*{box-sizing:border-box}body{--ink:#102441;--green:#007568;--mist:#e8f4f2;--sub:#52647a;--line:#d7e1e6;--gold:#ad6515;margin:0;color:var(--ink);background:#f4f7f9;font:16px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}header{background:var(--ink);color:white}.wrap{width:min(1080px,92%);margin:auto}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}nav{padding:17px 0}nav b{font-size:21px;display:flex;align-items:center;gap:9px}nav span{color:#80e5d7}nav small{color:#c5d8e4}svg{width:33px}main{padding:32px 0}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.65rem,4vw,2.25rem);letter-spacing:-.035em;line-height:1.2;margin-bottom:8px}h2{font-size:1.24rem;letter-spacing:-.02em}h3{font-size:1rem}p,small,label{color:var(--sub)}small{font-size:.88rem}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0 18px}
+section,details{background:white;padding:24px;border:1px solid var(--line);border-radius:16px;min-width:0}.chart{display:grid;gap:22px;margin-top:27px}.track{background:#ecf1f4;height:12px;border-radius:5px;margin:7px 0;overflow:hidden;display:flex}.track i{display:block;background:var(--green)}.mix{height:24px;gap:2px;margin:20px 0 12px}.key{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.94rem}.key span{display:flex;align-items:center;gap:8px}.key i{width:10px;height:10px;border-radius:3px}.key b{margin-left:auto}
+button,input{font:inherit;color:inherit;border:1px solid #b9c9d2;padding:.45rem .8rem;border-radius:8px;background:white}button{cursor:pointer;font-weight:600;font-size:.92rem}button:enabled:hover{border-color:var(--green)}button[aria-pressed=true],.primary{background:var(--green);border-color:var(--green);color:white}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #de902e;outline-offset:3px}.tabs{display:flex;gap:6px;flex-wrap:wrap}.big{font-size:2rem;font-weight:700;letter-spacing:-.04em;color:var(--green)}.metrics{margin:18px 0;display:flex;gap:20px;flex-wrap:wrap}.metrics small,.metrics b{display:block}.metrics b{font-size:1.18rem}.hint{border-top:1px solid var(--line);padding-top:13px;margin-top:16px;font-size:.9rem}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:20px}.answer{background:var(--mist);border-radius:10px;padding:16px}.answer p{color:#165752;font-size:.94rem}.answer .row{font-size:.92rem}.answer .track{background:white}.answer .manual{background:#a96516}
+input[type=number]{width:100%;margin-top:6px}.inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}input[type=range]{display:block;width:100%;margin:12px 0;accent-color:var(--green);padding:0}output{font-weight:700;color:var(--ink)}.note{font-size:.9rem;line-height:1.45;margin-top:10px}details{margin-top:16px;padding:18px 24px}summary{cursor:pointer;font-weight:600}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:12px;text-align:right;white-space:nowrap}td,th{border-bottom:1px solid var(--line);padding:8px}th:first-child,td:first-child{text-align:left}a{color:var(--green)}[hidden]{display:none!important}
+@media(max-width:800px){.grid,.compare{grid-template-columns:1fr}section,details{padding:18px}.compare{gap:15px}.big{font-size:1.8rem}}@media(max-width:410px){.key{grid-template-columns:1fr}nav small{display:none}}@media print{body{background:white;font-size:12px}section,details{break-inside:avoid}main{padding:10px 0}.wrap{width:100%}*{print-color-adjust:exact}}
+</style></head>
+<body>
+<header><nav class="wrap"><b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke-width="7" stroke-linecap="round">
+  <rect width="48" height="48" rx="11" fill="#102441"/>
+  <g transform="rotate(45 24 24)">
+    <path stroke="#52d6c3" d="M18 5v38M30 5v38"/>
+    <path stroke="#f8efde" d="M5 18h38M5 30h38"/>
+    <path stroke="#102441" stroke-width="11" stroke-linecap="butt" d="M18 12v12M30 24v12"/>
+    <path stroke="#52d6c3" d="M18 8v17M30 23v17"/>
+  </g>
+</svg>
+<span style="color:white">Textile<span>RPA</span></span></b><small>Yerel simülasyon &nbsp; / &nbsp; 12 Aralık 2026</small></nav></header>
+<main class="wrap"><h1>Sipariş hazırlama ne kadar sürdü?</h1>
+<p>Tek robot, dört ekran. Süre, sipariş listesinin açılmasıyla başlar ve son sonuç kaydedilince biter.</p>
+<div class="grid">
+<section><h2>Robotun toplam süresi</h2><div id="scale" class="chart"></div>
+<p class="hint">20 siparişte üç turun ortancası, diğer iki boyutta tek turun süresi gösterilir. Ortam kurulumu ve personelin karar süresi hariçtir.</p></section>
+<section><div class="row"><h2>Sipariş sonuçları</h2><div class="tabs" id="size" role="group" aria-label="Sipariş sayısı"></div></div>
+<div id="results" aria-live="polite"></div></section>
+</div>
+<section><div class="row"><h2>20 siparişte süre karşılaştırması</h2>
+<div class="tabs" role="group" aria-label="Manuel süre kaynağı"><button id="example" aria-pressed="true">Örnek senaryo</button><button id="actual" aria-pressed="false">Üç tur ölç</button></div></div>
+<div class="compare">
+<div>
+<div id="assumption">
+<label class="row" for="pace">Sipariş başına varsayılan süre <output id="speed" for="pace"></output></label>
+<input type="range" min="1" max="120" step="1" value="30" id="pace">
+<div class="row"><small>1 sn</small><small>120 sn</small></div>
+<p class="note">İnsan süresi ölçülmedi. Kaydırıcıyla farklı varsayımların sonucu nasıl değiştirdiğini görebilirsin.</p>
+</div>
+<div id="manual" hidden>
+<div class="inputs"><label>1. tur (sn)<input type="number" id="t1" min=".001" step="any"></label><label>2. tur (sn)<input type="number" id="t2" min=".001" step="any"></label><label>3. tur (sn)<input type="number" id="t3" min=".001" step="any"></label></div>
+<div class="row"><output id="watch">0,0 sn</output><button class="primary" id="timer">Turu başlat</button><button id="clear">Temizle</button></div>
+<p class="note">Her tura aynı 20 siparişle başla. <a target="_blank" rel="noreferrer" href="http://127.0.0.1:8010/siparisler">Siparişleri</a> açarken süreyi başlat. Son sonucu kaydedince durdur. İncelemeye ayırmak yeterli. Süreler bu sekmede kalır, sayfa yenilenirse silinir.</p>
+</div></div>
+<div id="difference" class="answer" aria-live="polite"></div>
+</div></section>
+<details><summary>1.000 siparişlik turda her 100 siparişin süresi</summary>
+<p class="note">Her çubuk 100 siparişi gösterir. İlk grup, sipariş listesini ve banka hareketlerini açma süresini de içerir. Tek turun bölümleri bağımsız deneyler değildir.</p>
+<div id="segments" style="margin-top:16px"></div>
+</details>
+<details><summary>Tur kayıtları ve ölçüm yöntemi</summary><div class="scroll"><table>
+<thead><tr><th>Veri seti</th><th>Tur</th><th>Sipariş</th><th>Saniye</th><th>Yeni fatura</th><th>Paket</th><th>İşlem kaydı olan</th><th>Hata</th></tr></thead><tbody id="raw"></tbody></table></div>
+<p class="note">Her tur temiz verilerle ve açık bir Chromium oturumunda çalıştı. Her 20 siparişte aynı senaryolar, farklı kimliklerle tekrarlandı. Planlı kesinti uygulanmadı. Başka bir bilgisayarda süreler değişebilir.</p>
+<p class="note">Süre farkı = (elle hazırlama süresi − robot süresi) / elle hazırlama süresi × 100. Elle girilen üç turun ortancası kullanılır. Sayfa ağ bağlantısı olmadan çalışır.</p></details>
+</main>
+<script id="data" type="application/json">[{"trial":1,"size":20,"seconds":9.895,"dataset":"d8bac9f8342e","browser":"160.0.8195.19","started":"2026-12-12T17:02:10.937621+00:00","finished":"2026-12-12T17:02:20.834568+00:00","errors":0,"new_invoices":11,"shipped":12,"cancelled":1,"waiting":2,"review":5,"invoices":12,"packages":12,"wrong_matches":0,"cases":4,"overdue":1,"logged":20,"retries":0},{"trial":2,"size":20,"seconds":9.848,"dataset":"db284cde5fdb","browser":"160.0.8195.19","started":"2026-12-12T17:02:20.901790+00:00","finished":"2026-12-12T17:02:30.751230+00:00","errors":0,"new_invoices":11,"shipped":12,"cancelled":1,"waiting":2,"review":5,"invoices":12,"packages":12,"wrong_matches":0,"cases":4,"overdue":1,"logged":20,"retries":0},{"trial":3,"size":20,"seconds":9.812,"dataset":"7952278653dd","browser":"160.0.8195.19","started":"2026-12-12T17:02:30.828730+00:00","finished":"2026-12-12T17:02:40.643121+00:00","errors":0,"new_invoices":11,"shipped":12,"cancelled":1,"waiting":2,"review":5,"invoices":12,"packages":12,"wrong_matches":0,"cases":4,"overdue":1,"logged":20,"retries":0},{"trial":1,"size":200,"seconds":117.231,"dataset":"989015232088","browser":"160.0.8195.19","started":"2026-12-12T17:02:40.779139+00:00","finished":"2026-12-12T17:04:38.011559+00:00","errors":0,"new_invoices":110,"shipped":120,"cancelled":10,"waiting":20,"review":50,"invoices":120,"packages":120,"wrong_matches":0,"cases":40,"overdue":10,"logged":200,"retries":0,"elapsed_by_100":[51.9,117.2]},{"trial":1,"size":1000,"seconds":888.542,"dataset":"29edcb5d0172","browser":"160.0.8195.19","started":"2026-12-12T17:04:38.585592+00:00","finished":"2026-12-12T17:19:27.129526+00:00","errors":0,"new_invoices":550,"shipped":600,"cancelled":50,"waiting":100,"review":250,"invoices":600,"packages":600,"wrong_matches":0,"cases":200,"overdue":50,"logged":1000,"retries":0,"elapsed_by_100":[54.9,125.8,193.3,270.4,359.9,456.9,554.7,659.4,771.4,888.5]}]</script>
+<script>
+const el=id=>document.getElementById(id);
+const runs=JSON.parse(el('data').textContent);
+const tr=(n,d=0)=>n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const seconds=n=>tr(n,3)+' sn';
+const sizes=[20,200,1000];
+const samples=sizes.map(n=>{let series=runs.filter(r=>r.size===n).sort((a,b)=>a.seconds-b.seconds);return series[Math.floor(series.length/2)]});
+const base=samples[0].seconds;
+const track=(val,limit,cls='')=>'<div class="track"><i class="'+cls+'" style="width:'+100*val/limit+'%"></i></div>';
+el('scale').innerHTML=samples.map(r=>'<div><div class="row"><b>'+tr(r.size)+' sipariş</b><strong>'+seconds(r.seconds)+'</strong></div>'+track(r.seconds,Math.max(...samples.map(o=>o.seconds)))+'<small>'+tr(r.size*60/r.seconds,1)+' sipariş/dk</small></div>').join('');
+el('raw').innerHTML=runs.map(r=>'<tr>'+[r.dataset,r.trial,tr(r.size),tr(r.seconds,3),r.new_invoices,r.packages,tr(r.logged),r.errors].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+const keys=[['shipped','Gönderildi','#007568'],['review','İnceleme','#d99634'],['waiting','Bekliyor','#517aba'],['cancelled','İptal','#667688']];
+function display(r){
+ [...el('size').children].forEach((button,i)=>button.setAttribute('aria-pressed',samples[i]===r));
+ el('results').innerHTML='<div class="metrics"><div><small>İşlenen sipariş</small><output class="big">'+tr(r.logged)+' / '+tr(r.size)+'</output></div></div><div class="track mix">'+keys.map(([k,l,c])=>'<i style="flex:'+r[k]+';background:'+c+'"></i>').join('')+'</div><div class="key">'+keys.map(([k,l,c])=>'<span><i style="background:'+c+'"></i>'+l+' <b>'+tr(r[k])+'</b></span>').join('')+'</div><div class="metrics">'+[['Yeni fatura',r.new_invoices],['Mevcut fatura',r.invoices-r.new_invoices],['Teknik hata',r.errors]].map(([l,n])=>'<div><small>'+l+'</small><b>'+n+'</b></div>').join('')+'</div><p class="hint">'+r.review+' sipariş için '+r.cases+' inceleme kaydı var. İki siparişi ilgilendiren her havale için tek karar gerekiyor.</p>';
+}
+for(const r of samples){const b=document.createElement('button');b.textContent=tr(r.size);b.onclick=()=>display(r);el('size').append(b)}
+display(samples[0]);
+const checkpoints=samples[2].elapsed_by_100;
+const splits=checkpoints.map((end,i)=>end-(checkpoints[i-1]||0));
+el('segments').innerHTML=splits.map((sec,i)=>
+ '<div style="display:grid;grid-template-columns:6rem 1fr 4.5rem;gap:.5rem;align-items:center;margin:.45rem 0"><small>'+
+ tr(i*100+1)+'–'+tr((i+1)*100)+'</small>'+track(sec,Math.max(...splits))+
+ '<b style="text-align:right">'+tr(sec,1)+' sn</b></div>').join('');
+let live=false,started=null,interval;
+const inputs=['t1','t2','t3'].map(el);
+function compute(){
+ const pace=Number(el('pace').value);
+ el('speed').textContent=pace+' sn';
+ const values=inputs.map(x=>x.valueAsNumber).sort((a,b)=>a-b);
+ el('timer').disabled=started===null&&values.every(x=>x>0);
+ const out=el('difference');
+ if(live&&!values.every(x=>Number.isFinite(x)&&x>0)){
+  out.innerHTML='<b>Robotun ortanca süresi</b><div class="big">'+seconds(base)+'</div><p>Karşılaştırma için üç pozitif süre gir veya kronometreyi kullan.</p>';return;
+ }
+ const manual=live?values[1]:pace*20,delta=(manual-base)/manual*100;
+ const limit=Math.max(base,manual);
+ out.innerHTML='<div class="row"><b>'+(live?'Elle · ortanca':'Elle · varsayım')+'</b><span>'+tr(manual,live?3:0)+' sn</span></div>'+track(manual,limit,'manual')+'<div class="row"><b>Robot · ölçülen ortanca</b><span>'+seconds(base)+'</span></div>'+track(base,limit)+'<p><b>'+(live?'Girilen sürelere göre':'Bu varsayımla')+'</b> robot süresi '+(Math.abs(delta)<.005?'aynı.':'%'+tr(Math.abs(delta),2)+(delta>0?' daha kısa.':' daha uzun.'))+'</p>';
+}
+function switchMode(value){
+ live=value;el('manual').hidden=!live;el('assumption').hidden=live;
+ el('actual').setAttribute('aria-pressed',live);el('example').setAttribute('aria-pressed',!live);compute();
+}
+el('actual').onclick=()=>switchMode(true);el('example').onclick=()=>switchMode(false);
+el('pace').oninput=compute;inputs.forEach(x=>x.oninput=compute);
+function resetWatch(){
+ clearInterval(interval);started=null;el('timer').textContent='Turu başlat';el('example').disabled=false;
+ inputs.forEach(x=>x.disabled=false);compute();
+}
+el('timer').onclick=()=>{
+ if(started===null){
+  started=performance.now();el('timer').textContent='Durdur ve kaydet';el('example').disabled=true;
+  inputs.forEach(x=>x.disabled=true);
+  interval=setInterval(()=>{el('watch').textContent=tr((performance.now()-started)/1000,1)+' sn'},100);
+ }else{
+  const elapsed=(performance.now()-started)/1000;
+  inputs.find(x=>!(x.valueAsNumber>0)).value=elapsed.toFixed(3);el('watch').textContent=seconds(elapsed);resetWatch();
+ }
+};
+el('clear').onclick=()=>{inputs.forEach(x=>x.value='');el('watch').textContent='0,0 sn';resetWatch()};
+compute();
+</script></body></html>
