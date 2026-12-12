@@ -33,8 +33,8 @@ flowchart TB
     C --> D[Python worker]
     D --> P[Playwright]
     P -->|Form ve düğmeler| J[FastAPI ve Jinja2]
-    D -->|Excel| X[openpyxl]
-    D -->|PDF| Y[ReportLab]
+    B -->|Excel| X[openpyxl]
+    J -->|PDF| Y[ReportLab]
     classDef worker fill:#08776E,stroke:#075A54,color:#FFFFFF
     class D worker
 ```
@@ -58,13 +58,13 @@ flowchart TB
         S -->|Hedef şemalar| DB
     end
     U -->|Paneli yükler| UI
-    U -->|REST ve WebSocket| API
+    UI -->|REST ve WebSocket| API
     DB --- V[(Kalıcı veri alanı)]
     classDef focus fill:#08776E,stroke:#075A54,color:#FFFFFF
     class W focus
 ```
 
-İlk sürüm için beş servis öneriyoruz. Veritabanı ortaktır, ancak robotun erişimi kendi `rpa` şemasıyla sınırlıdır.
+Beş servis birlikte çalışır. Robotun veritabanı erişimi kendi `rpa` şemasıyla sınırlıdır.
 
 <details>
 <summary>Teknoloji haritası</summary>

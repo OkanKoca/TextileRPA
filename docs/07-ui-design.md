@@ -15,7 +15,7 @@ sequenceDiagram
     participant A as FastAPI
     participant D as Görev kaydı
     O->>U: SIP-1001 için başlat
-    U->>A: POST /runs
+    U->>A: POST /api/runs
     A->>D: Bekleyen görev oluştur
     D-->>A: Çalışma numarası 42
     A-->>U: 202 · Görev alındı
@@ -32,20 +32,20 @@ sequenceDiagram
     participant A as FastAPI
     participant D as RPA günlüğü
     participant W as Robot
-    U->>A: 42 numaralı çalışmayı izle
+    U->>A: /ws bağlantısını aç
     W->>D: Stok kontrol edildi
     A->>D: Yeni adımları oku
     D-->>A: Stok kontrol edildi
-    A-->>U: WebSocket · Stok kontrol edildi
+    A-->>U: WebSocket · Güncel çalışma özeti
     Note over U,A: Bağlantı kesilip geri gelir
-    U->>A: GET /runs/42
+    U->>A: GET /api/runs/42
     A->>D: Son durumu oku
     D-->>A: Fatura oluşturuldu
     A-->>U: Geçmişi yenile
     U->>A: Canlı takibi sürdür
 ```
 
-Panel yeni adımları WebSocket üzerinden gösterir. Bağlantı geri geldiğinde kaçırdığı adımları çalışma geçmişinden tamamlar.
+Panel saniyede bir WebSocket üzerinden özet alır. Açık çalışmanın ayrıntılarını iki saniyede bir yeniler. Ekranda son 300 olay, Excel raporunda tüm olaylar yer alır.
 
 ## Bir ödeme, iki aday
 

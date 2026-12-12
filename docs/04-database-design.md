@@ -27,41 +27,36 @@ Robot aynı sipariş numarasını üç yerde izler. Ayrı uygulamalardaki kayıt
 
 ```mermaid
 erDiagram
-    SIPARIS ||--|{ SATIR : "içerir"
-    SIPARIS ||--o| FATURA : "en çok bir"
-    VARYANT ||--o{ SATIR : "satılır"
-    VARYANT ||--o{ STOK : "sayılır"
-    KONUM ||--o{ STOK : "tutar"
+    SIPARIS ||..o| FATURA : "en çok bir"
+    SIPARIS ||..o| GONDERI : "tek paket"
+    SIPARIS |o..o| HAVALE : "eşleşir"
+    STOK ||..o{ SIPARIS : "ürün kodu"
     SIPARIS {
         string siparis_no PK
+        string urun_kodu
+        int adet
         decimal tutar
     }
     FATURA {
         string fatura_no PK
-        string siparis_no FK, UK
+        string siparis_no UK
     }
-    SATIR {
-        string siparis_no FK
-        string varyant_id FK
-        int adet
+    GONDERI {
+        string siparis_no PK
+        string takip_no UK
     }
-    VARYANT {
-        string varyant_id PK
-        string renk
-        string beden
+    HAVALE {
+        string hareket_no PK
+        string eslesen_siparis UK
     }
     STOK {
-        string varyant_id FK
-        string konum_id FK
-        int adet
-    }
-    KONUM {
-        string konum_id PK
-        string ad
+        string urun_kodu PK
+        int depo
+        int magaza
     }
 ```
 
-ERP'de her satır bir renk ve beden seçimine bağlıdır. Faturadaki sipariş numarası benzersiz olduğu için ikinci fatura kaydedilemez.
+Demoda her sipariş tek ürün çeşidi içerir. Faturadaki sipariş numarası benzersiz olduğu için ikinci fatura kaydedilemez.
 
 ## 05 · SQLAlchemy ve Alembic
 
@@ -88,19 +83,19 @@ SQLAlchemy ile ERP, faturayı ve stok değişikliğini tek işlemde kaydeder. Al
 
 | Şema | Kayıtlar |
 |---|---|
-| `commerce` | Müşteri, sipariş, adres, satır, ödeme durumu |
-| `erp` | Satış siparişi, varyant, stok, depo, mağaza, transfer, fatura |
-| `bank` | Hareket kimliği, gönderen, tutar, açıklama, zaman |
-| `cargo` | Sipariş numarası, taşıyıcı, etiket, gönderi |
-| `rpa` | Zamanlama, çalışma, adım, ödeme eşleşmesi, inceleme |
+| `commerce` | Sipariş, müşteri, adres, ürün, ödeme durumu |
+| `erp` | Depo ve mağaza stokları, transfer, fatura, iptal |
+| `bank` | Hareket kimliği, gönderen, tutar, açıklama, eşleşen sipariş |
+| `cargo` | Sipariş numarası, taşıyıcı, takip numarası |
+| `rpa` | Zamanlama, çalışma, adım, sonuç, inceleme |
 
 ```mermaid
 erDiagram
-    SCHEDULE o|--o{ RUN : baslatir
-    RUN ||--o{ WORK_ITEM : kapsar
-    WORK_ITEM ||--o{ STEP_ATTEMPT : kaydeder
-    WORK_ITEM ||--o{ REVIEW_LINK : baglanir
-    REVIEW ||--|{ REVIEW_LINK : ilgilendirir
+    SCHEDULE o|..o{ RUNS : baslatir
+    RUNS ||--o{ ITEMS : kapsar
+    RUNS ||--o{ EVENTS : kaydeder
+    RUNS ||--o{ REVIEWS : acar
+    REVIEWS o|..o| RUNS : yeniden_isler
 ```
 
 Tek bir belirsiz havale iki siparişi ilgilendirebilir. İkisi de aynı inceleme kaydına bağlanır.

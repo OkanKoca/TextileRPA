@@ -2,6 +2,16 @@
 
 [Tüm şemalar](../README.md#teknik-şemalar) · [Deneyler](08-test-strategy.md)
 
+[Panelden başlat](../README.md#robotu-çalıştır) · Robot siparişleri tek tek kontrol eder. İşlemler, ekran görüntüleri ve operatör kararları PostgreSQL'de saklanır.
+
+**Terminalden tek sipariş demosu**
+
+| Terminal çıkışı | Anlamı |
+|---|---|
+| 0 | Sipariş hazır veya önceden tamamlanmış |
+| 1 | Tarayıcı hatası. Sonucu panelden kontrol edin. |
+| 2 | İş kuralı doğrulanamadı. Terminaldeki gerekçeyi inceleyin. |
+
 ## 06 · RPA motoru
 
 ```mermaid
@@ -51,7 +61,7 @@ flowchart TB
     class Q focus
 ```
 
-Elle başlatılan ve zamanlanan işler aynı sıraya girer. Tek zamanlayıcı, robotla aynı worker içinde çalışır.
+Tek çalışma açık olabilir. Robot çalışıyor veya duraklatılmışsa yeni zamanlama atlanır. Zamanlayıcı robotla aynı süreçte çalışır.
 
 ## 10 · Hata yönetimi
 
@@ -76,7 +86,7 @@ Robot, sonucu belirsiz bir işlemi tekrarlamadan önce ekranda doğrular. Belirs
 - İşlem öncesinde deneme kaydı, işlem sonrasında ekrandan okunan sonuç. Hata varsa mümkün olduğunda simülasyon ekranının görüntüsü.
 - Operatör kararı ve yeniden başlatma geçmişi.
 
-Bir sayfadaki kayıtlar işlemle listeden düşebileceği için robot önce tüm sayfalardaki sipariş numaralarını toplar. Her siparişin güncel durumunu işlemden önce yeniden okur. Sorunlu sipariş ayrılır, diğerleri devam eder.
+Robot başlangıçta sipariş listesini ve banka ekranını okur. Çalışma kesilirse kaydedilen sonuçları atlar, yarım kalan siparişi ekrandan yeniden doğrular. Veri setinin kodu değişirse çalışma durur.
 
 </details>
 
@@ -94,6 +104,7 @@ sequenceDiagram
     participant M as Mağaza ekranı
     participant R as Robot
     participant E as ERP ekranı
+    participant K as Kargo
     participant G as İşlem günlüğü
     R->>M: SIP-1001 siparişini aç
     M-->>R: Kartla ödendi, adres tam
@@ -103,10 +114,12 @@ sequenceDiagram
     E-->>R: Fatura 850 TL, stok 14
     R->>M: Kargo Hazır yap
     M-->>R: Kargo Hazır
+    R->>K: Faturayı doğrula ve gönderiyi aç
+    K-->>R: KRG-1001 ve PDF etiketi
     R->>G: Sonucu kaydet
 ```
 
-İlk demo **Kargo Hazır** durumunda biter. Bir tişört için tek fatura oluşur ve stok 15'ten 14'e düşer.
+Terminal demosu **Kargo Hazır** adımında biter. Panelden çalıştırıldığında robot gönderiyi de doğrular.
 
 <details>
 <summary>Robot faturadan sonra durursa</summary>

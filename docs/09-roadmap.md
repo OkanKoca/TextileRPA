@@ -10,10 +10,10 @@ flowchart TB
     D --> E[5 · Yönetim ve raporlama]
     E --> F[6 · Deney ve sunum]
     classDef first fill:#08776E,stroke:#075A54,color:#FFFFFF
-    class A first
+    class A,B,C,D,E,F first
 ```
 
-**İlk hedef** · Personel aynı siparişi elle hazırlayabilsin. Sonra robot aynı ekranlarda çalışsın.
+**Altı aşama tamamlandı.** [Canlı demo](../README.md#robotu-çalıştır), [süre deneyleri](08-test-strategy.md) ve [karşılaştırma ekranı](deney.html) hazır. Manuel işlem süresi örnek bir varsayımdır.
 
 | Adım | Bittiğini nasıl anlarız? |
 |---|---|
@@ -24,6 +24,8 @@ flowchart TB
 | 5 | Zamanlanmış çalışma, inceleme ve Excel özeti izlenir. |
 | 6 | Deney sonuçları rapor ve canlı gösterimle sunulur. |
 
+[Hata tespiti](10-hata-deneyi.md) · [Performans incelemesi](11-performans.md) · [Temiz kurulum](12-temiz-kurulum.md) · [Sonraki sürüm önerileri](13-gelistirme-onerileri.md)
+
 <details>
 <summary>Her adımın kapsamı</summary>
 
@@ -32,7 +34,7 @@ flowchart TB
 3. Adım günlüğü, hata kaydı ve yarıda kalan işe devam etme.
 4. Banka ve kargo ekranları, iptal, havale, transfer, etiket ve gönderim.
 5. Görev takvimi, canlı takip, personel kararları ve günlük paket raporu.
-6. Manuel karşılaştırma, 200 ve 1.000 siparişlik denemeler, hata analizi ve sınırlamalar.
+6. Örnek manuel karşılaştırma, 200 ve 1.000 siparişlik denemeler, hata analizi ve sınırlamalar.
 
 Pazaryeri ve yurt dışı siparişleri ileride ayrı değerlendirilecek. Gerçek banka, resmî fatura ve fiziksel gönderim kapsam dışı.
 
