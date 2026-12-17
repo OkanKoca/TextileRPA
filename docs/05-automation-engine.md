@@ -44,6 +44,8 @@ flowchart LR
 
 Robot hedef uygulamalara yalnızca tarayıcıdan ulaşır. Personelin kullandığı alanları doldurur ve sonucu ekrandan okur.
 
+Alanları `data-testid` adlarıyla, düğme ve bağlantıları ekrandaki adlarıyla bulur. Görünüm sınıfları değişse de okuma bozulmaz. `test_robot_does_not_depend_on_styling_classes` bütün sınıfları kaldırılmış sayfada tam akışı doğrular.
+
 ## 08 · Zamanlama
 
 ```mermaid

@@ -91,7 +91,7 @@ class Batch:
     def payment(self, number, order, approved_ref, report):
         self.open("magaza", number)
         require(self.read("order-state") == "Aktif" and self.read("customer") == order["customer"]
-                and self.page.locator(".amount strong").inner_text() == order["amount"],
+                and self.read("total") == order["amount"],
                 "Sipariş bilgileri değişti.")
         if self.read("payment") == "Ödendi":
             return
@@ -122,7 +122,7 @@ class Batch:
             return Outcome("review", f"{entry['sender']} · {entry['amount']} için birden fazla sipariş var.",
                            movement=entry["ref"], candidates=candidates)
         require(number in candidates, "Banka hareketi siparişle uyuşmuyor.")
-        self.page.locator("input[name=movement]").fill(entry["ref"])
+        self.page.get_by_label("Hareket no").fill(entry["ref"])
         self.submit("Ödemeyi onayla", number)
         require(self.read("payment") == "Ödendi", "Havale doğrulanamadı.")
         entry["matched"] = number

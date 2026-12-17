@@ -1,3 +1,4 @@
+import re
 import socket
 from threading import Thread
 from time import monotonic, sleep
@@ -172,3 +173,21 @@ def test_wrong_order_number_stops_before_writing(page, base_url, posts, monkeypa
         process_order(page, base_url)
     assert posts == []
     assert state() == (15, False, None, None)
+
+
+def test_robot_does_not_depend_on_styling_classes(page, base_url, posts):
+    pages = []
+
+    def unstyled(route):
+        if route.request.resource_type != "document":
+            return route.continue_()
+        # Fetching follows the redirect after a form, so every screen the robot reads is unstyled.
+        response = route.fetch()
+        pages.append(response.url)
+        route.fulfill(response=response, body=re.sub(r'\sclass="[^"]*"', "", response.text()))
+
+    page.route(lambda url: "/static/" not in url, unstyled)
+    result = process_order(page, base_url, lambda _: None)
+    assert result.outcome == "completed"
+    assert posts == ["/erp/fatura", "/magaza/hazir"]
+    assert len(pages) == 5 and 'class="' not in page.content()

@@ -46,7 +46,7 @@
       <a href="http://127.0.0.1:8011">Yönetim paneli {{ icon('arrow') }}</a>
     </div>
     <div class="heading">
-      <h1>{{ title }}{% if page not in ("siparisler", "banka") %} <span>{{ order.number }}</span>{% endif %}</h1>
+      <h1>{{ title }}{% if page not in ("siparisler", "banka") %} <span data-testid="order-number">{{ order.number }}</span>{% endif %}</h1>
       {% if page == 'siparisler' %}
       <form action="/demo/sifirla" method="post" id="reset-demo">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

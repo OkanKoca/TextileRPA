@@ -31,6 +31,11 @@ def require(condition: bool, reason: str) -> None:
         raise ReviewRequired(reason)
 
 
+def text(page: Page, testid: str) -> str:
+    # The robot reads data-testid fields and roles only, never styling classes.
+    return page.get_by_test_id(testid).inner_text().strip()
+
+
 def navigate(page: Page, control: Locator) -> None:
     # Both forms redirect to the current URL, so a URL match alone can see the old page.
     with page.expect_event("load"):
@@ -45,7 +50,7 @@ def check_screen(page: Page, dataset: str | None, number: str | None = None) -> 
         raise ReviewRequired(alert.inner_text())
     require(page.get_by_text("Simülasyon", exact=True).is_visible(), "Simülasyon ekranı doğrulanamadı.")
     if number:
-        require(page.locator("h1 span").inner_text() == number, "Sipariş numarası değişti.")
+        require(text(page, "order-number") == number, "Sipariş numarası değişti.")
 
 
 def check_panel(page: Page, title: str, number: str, dataset: str | None) -> None:
@@ -53,9 +58,7 @@ def check_panel(page: Page, title: str, number: str, dataset: str | None) -> Non
     require(page.get_by_test_id("order-state").inner_text() == "Aktif", "Sipariş artık aktif değil.")
     require(page.get_by_role("heading", name=title, exact=True).is_visible(), "Beklenen panel açılmadı.")
     require(page.get_by_text("Ödeme alındı", exact=True).is_visible(), "Ödeme doğrulanmadı.")
-    address = page.get_by_role("listitem").filter(
-        has=page.get_by_text(re.compile("^(Teslimat adresi|Kargo hazır)$"))
-    ).locator(".note").inner_text().strip()
+    address = text(page, "address")
     require(bool(address) and address != "Adres eksik", "Teslimat adresi eksik.")
 
 
@@ -68,19 +71,16 @@ class Item:
 
 
 def read_item(page: Page) -> Item:
-    sku = page.locator(".sku span").inner_text().strip()
-    variant = page.locator(".variant").inner_text().strip()
-    total = page.locator(".amount strong").inner_text().strip()
+    sku, variant, total = text(page, "sku"), text(page, "variant"), text(page, "total")
     match = re.search(r"· (\d+) adet$", variant)
     require(bool(sku and match and int(match[1]) > 0), "Ürün veya adet doğrulanamadı.")
-    payment = page.get_by_role("listitem").filter(has_text="Ödeme alındı").locator(".note")
-    require(payment.inner_text() in {f"Kredi kartı · {total}", f"Havale · {total}"},
+    require(text(page, "payment-note") in {f"Kredi kartı · {total}", f"Havale · {total}"},
             "Ödeme ile sipariş tutarı farklı.")
     return Item(sku, variant, int(match[1]), total)
 
 
 def read_stock(page: Page, label: str) -> int:
-    note = page.locator(".note").filter(has_text=label)
+    note = page.get_by_test_id("stock")
     require(note.count() == 1 and note.is_visible(), "Stok bilgisi bulunamadı.")
     match = re.fullmatch(rf"{label} · (\d+) adet", note.inner_text())
     require(match is not None, "Stok miktarı okunamadı.")
@@ -90,12 +90,12 @@ def read_stock(page: Page, label: str) -> int:
 def read_invoice(page: Page, item: Item) -> str | None:
     if page.get_by_text("Fatura bekleniyor", exact=True).is_visible():
         return None
-    row = page.get_by_role("listitem").filter(has_text="Fatura oluşturuldu")
-    require(row.count() == 1 and row.is_visible(), "Fatura durumu belirsiz.")
-    fields = row.locator(".note:not(.invoice-line)").inner_text().split(" · ")
+    record = page.get_by_test_id("invoice-record")
+    require(record.count() == 1 and record.is_visible(), "Fatura durumu belirsiz.")
+    fields = record.inner_text().split(" · ")
     require(len(fields) == 3 and bool(fields[0]) and fields[1] == item.total,
             "Fatura numarası veya tutarı doğrulanamadı.")
-    detail = row.locator(".invoice-line").inner_text()
+    detail = text(page, "invoice-line")
     require(detail == f"Fatura kalemi · {item.sku} · {item.quantity} adet",
             "Faturadaki ürün veya adet siparişle uyuşmuyor.")
     return fields[0]
@@ -138,7 +138,7 @@ def process_order(page: Page, base_url: str, report: Callable[[str], None] = pri
 
     navigate(page, page.get_by_role("link", name="Mağazaya dön", exact=True))
     verify_shop(page, item, invoice, remaining, number, dataset)
-    status = page.locator(".status")
+    status = page.get_by_test_id("status")
     if status.inner_text() == "Kargo Hazır":
         report("Mağaza · Sipariş zaten kargoya hazır. Yeni işlem yapılmadı.")
         return Result(invoice, remaining, "already_ready")

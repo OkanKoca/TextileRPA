@@ -64,7 +64,7 @@ def inject(case, db, page, base_url):
     screens = {
         "erp-sku": ("erp", "TSH-SYH-M", "TSH-SYH-L"),
         "payment-amount": ("magaza", "Kredi kartı · 850,00 TL", "Kredi kartı · 849,00 TL"),
-        "wrong-order": ("magaza", "<span>SIP-1001</span>", "<span>SIP-1999</span>"),
+        "wrong-order": ("magaza", ">SIP-1001</span></h1>", ">SIP-1999</span></h1>"),
         "cargo-invoice": ("kargo", "FAT-1001", "FAT-1999"),
     }
     hits = []

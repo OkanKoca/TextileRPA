@@ -9,7 +9,7 @@
   <span class="marker">{{ icon('check' if state == 'done' else 'clock' if state == 'current' else 'alert' if state == 'blocked' else 'dot') }}</span>
   <div>
     <strong>{{ label }}</strong><span class="note"{% if testid %} data-testid="{{ testid }}"{% endif %}>{{ note }}</span>
-    {% if detail %}<span class="note invoice-line">{{ detail }}</span>{% endif %}
+    {% if detail %}<span class="note invoice-line" data-testid="invoice-line">{{ detail }}</span>{% endif %}
   </div>
 </li>
 {% endmacro %}
@@ -19,9 +19,9 @@
         <img class="photo" src="/static/tisort.png" alt="{{ order.color }} {{ order.product }}">
         <div class="summary">
           <h2 id="product-title">{{ order.product }}</h2>
-          <p class="variant"><span class="swatch"></span>{{ order.color }} · {{ order.size }} beden · {{ order.quantity }} adet</p>
-          <p class="sku">Ürün kodu <span>{{ order.sku }}</span></p>
-          <p class="amount">Sipariş toplamı <strong>{{ order.total|money }}</strong></p>
+          <p class="variant" data-testid="variant"><span class="swatch"></span>{{ order.color }} · {{ order.size }} beden · {{ order.quantity }} adet</p>
+          <p class="sku">Ürün kodu <span data-testid="sku">{{ order.sku }}</span></p>
+          <p class="amount">Sipariş toplamı <strong data-testid="total">{{ order.total|money }}</strong></p>
           <dl class="facts">
             <div><dt>Müşteri</dt><dd data-testid="customer">{{ order.customer }}</dd></div>
             <div><dt>Sipariş</dt><dd data-testid="order-state">{{ order.state }}</dd></div>
@@ -33,24 +33,24 @@
       <section class="card process" aria-labelledby="process-title">
         <div class="section-title">
           <h2 id="process-title">{{ 'Fatura kontrolü' if erp else 'Sipariş süreci' }}</h2>
-          <span class="status{% if order.ready %} complete{% endif %}">
+          <span class="status{% if order.ready %} complete{% endif %}" data-testid="status">
             {{ 'Kargo Hazır' if order.ready else 'Hazırlanıyor' if can_proceed else 'Bekliyor' }}
           </span>
         </div>
         <ol class="timeline">
           {{ step('Ödeme alındı' if order.paid else 'Ödeme bekleniyor',
-                  'done' if order.paid else 'blocked', order.payment ~ ' · ' ~ (order.total|money)) }}
+                  'done' if order.paid else 'blocked', order.payment ~ ' · ' ~ (order.total|money), testid='payment-note') }}
           {% if erp or invoice %}
             {{ step('Stok kontrol edildi' if invoice else 'Stok yeterli' if available else 'Stok yetersiz',
                     'done' if invoice or available else 'blocked',
-                    ('Kalan stok' if invoice else 'Depo stoğu') ~ ' · ' ~ stock ~ ' adet') }}
+                    ('Kalan stok' if invoice else 'Depo stoğu') ~ ' · ' ~ stock ~ ' adet', testid='stock') }}
           {% else %}
             {{ step('Stok kontrolü', 'current' if order.paid else 'waiting', 'ERP ekranında kontrol edilecek') }}
           {% endif %}
           {% if invoice %}
             {{ step('Fatura oluşturuldu', 'done',
                     invoice.number ~ ' · ' ~ (invoice.total|money) ~ ' · ' ~ (invoice.issued_at|local_time),
-                    'Fatura kalemi · ' ~ invoice.sku ~ ' · ' ~ invoice.quantity ~ ' adet') }}
+                    'Fatura kalemi · ' ~ invoice.sku ~ ' · ' ~ invoice.quantity ~ ' adet', 'invoice-record') }}
           {% else %}
             {{ step('Fatura bekleniyor', 'current' if erp and can_proceed else 'waiting',
                     'Ödeme, adres ve stok bilgilerini kontrol edin' if not can_proceed else
