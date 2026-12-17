@@ -47,8 +47,17 @@ def test_review_decision_limits(api):
     assert api.post(path, json={"note": "x" * 501}).status_code == 422
     assert api.post(path, json={"order_no": "1003", "note": "Kontrol edildi."}).status_code == 422
     assert api.post("/api/reviews/999999/resolve", json={"note": "Kontrol edildi."}).status_code == 409
+    assert api.post(path, json={"reject": True, "note": "Hareket yok."}).status_code == 422
+    with store.database() as db:
+        transfer = db.execute("""
+            INSERT INTO reviews(run_id,dataset,order_no,reason,movement,candidates)
+            VALUES (%s,'D-TEST','SIP-1004','Ad farklı.','HV-1004','{SIP-1004}') RETURNING id
+        """, (run_id,)).fetchone()["id"]
+    # The queued run could reopen the case, so a rejection waits for it.
+    reject = api.post(f"/api/reviews/{transfer}/resolve", json={"reject": True, "note": "Başka kişi."})
+    assert reject.status_code == 409
     assert api.post(path, json={"note": "Adres müşteriden alındı."}).json() == {"ok": True, "run_id": None}
-    assert api.get("/api/state").json()["reviews"] == []
+    assert [r["id"] for r in api.get("/api/state").json()["reviews"]] == [transfer]
 
 
 def test_unknown_runs_and_untrusted_hosts(api):

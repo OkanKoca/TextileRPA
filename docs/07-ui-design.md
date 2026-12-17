@@ -63,7 +63,7 @@ flowchart TB
 
 İki müşterinin adı ve sipariş tutarı aynı. Robot seçim yapmaz. Operatör gerekçesini kaydeder. Diğer sipariş bekler.
 
-Bankanın adı farklı yazdığı havale de aynı ekrana tek adayla gelir. Örneğin dekontta `ECE ORNEK`, siparişte Ece Örnek yazar. Operatör dekontu onaylarsa robot ödemeyi o hareketle eşleştirir. Unvan ve kısaltma farklarını robot aday saymaz.
+Bankanın adı farklı yazdığı havale de aynı ekrana adaylarıyla gelir. Örneğin dekontta `ECE ORNEK`, siparişte Ece Örnek yazar. Operatör dekontu onaylarsa robot ödemeyi o hareketle eşleştirir. Hareket başka birine aitse operatör **Hiçbiri** seçeneğiyle reddeder. Robot o hareketi bu siparişler için bir daha önermez. Başka bir bekleyen siparişle birebir eşleşen hareket öneri olarak gösterilmez. Unvan ve kısaltma farklarını robot aday saymaz.
 
 <details>
 <summary>Paneldeki diğer ekranlar</summary>

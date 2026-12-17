@@ -47,8 +47,9 @@ def persist(db, run_id, dataset, number, result, screenshot):
         else:
             db.execute("""
                 UPDATE reviews SET resolved_at=now(),note='Yeni çalışmada doğrulandı.'
-                WHERE dataset=%s AND order_no=%s AND movement IS NULL AND resolved_at IS NULL
-            """, (dataset, number))
+                WHERE dataset=%s AND resolved_at IS NULL AND (
+                    (order_no=%s AND movement IS NULL) OR (movement IS NOT NULL AND candidates=ARRAY[%s]::text[]))
+            """, (dataset, number, number))
 
 
 def capture(page):
@@ -75,10 +76,13 @@ def process(db, run, batch, number):
                 store.event(db, run_id, message, number)
             raise Paused()
 
+    rejected = {(row["order_no"], row["movement"]) for row in db.execute("""
+        SELECT DISTINCT unnest(candidates) AS order_no, movement FROM reviews WHERE rejected AND dataset=%s
+    """, (batch.dataset,))}
     for attempt in range(4):
         ensure_running(db, run_id)
         try:
-            result = batch.process(number, report, checkpoint, run["approved_ref"])
+            result = batch.process(number, report, checkpoint, run["approved_ref"], rejected)
             break
         except ReviewRequired as exc:
             result = Outcome("review", str(exc), cause=exc.cause)

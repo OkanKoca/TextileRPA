@@ -97,7 +97,7 @@ flowchart LR
 
 ## Teslim kontrolleri
 
-- [Hata tespit deneyi](docs/10-hata-deneyi.md) · Robot 14 planlı hatanın tamamını yakaladı. Dört hatasız kontrolde yanlış alarm vermedi.
+- [Hata tespit deneyi](docs/10-hata-deneyi.md) · Robot 15 planlı hatanın tamamını yakaladı. Dört hatasız kontrolde yanlış alarm vermedi.
 - [Performans incelemesi](docs/11-performans.md) · Uzun bir çalışmada tarayıcı ve veritabanı sürelerinin karşılaştırması.
 - [Temiz kurulum](docs/12-temiz-kurulum.md) · Boş veritabanıyla kurulumda 36 test geçti. Panelden başlatılan ilk turda 20 siparişin tamamı beklenen sonuçla eşleşti.
 

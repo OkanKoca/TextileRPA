@@ -1,3 +1,4 @@
+import unicodedata
 from uuid import uuid4
 
 from sqlalchemy import delete, func, select
@@ -37,13 +38,11 @@ class RuleError(Exception):
     pass
 
 
-TURKISH = str.maketrans("çğıİöşüÇĞIÖŞÜ", "cgiiosucgiosu")
-
-
 def same_person(sender, customer):
     # The clerk accepts "ECE ORNEK" for "Ece Örnek" but not a different name.
     def key(name):
-        return " ".join(name.translate(TURKISH).lower().split())
+        plain = unicodedata.normalize("NFKD", name.replace("ı", "i"))
+        return " ".join("".join(c for c in plain if not unicodedata.combining(c)).casefold().split())
     return key(sender) == key(customer)
 
 

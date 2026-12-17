@@ -1,14 +1,13 @@
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from .workflow import InsufficientStock, check_screen, navigate, process_order, require
 
-TURKISH = str.maketrans("çğıİöşüÇĞIÖŞÜ", "cgiiosucgiosu")
-
-
 def name_key(name):
-    # Bank statements often drop Turkish letters and change case: "ECE ORNEK" for "Ece Örnek".
-    return " ".join(name.translate(TURKISH).lower().split())
+    # Bank statements often drop accents and change case: "ECE ORNEK" for "Ece Örnek", "KAMIL" for "Kâmil".
+    plain = unicodedata.normalize("NFKD", name.replace("ı", "i"))
+    return " ".join("".join(c for c in plain if not unicodedata.combining(c)).casefold().split())
 
 
 @dataclass(frozen=True)
@@ -85,19 +84,26 @@ class Batch:
             return name_key(movement["sender"]) == name_key(order["customer"])
         return movement["sender"] == order["customer"]
 
-    def candidates(self, entry, loose):
+    def candidates(self, entry, loose, rejected=frozenset()):
+        # rejected holds (order, movement) pairs the operator ruled out.
         return tuple(n for n, o in self.orders.items()
                      if o["order-state"] == "Aktif" and o["payment"] == "Bekliyor"
-                     and self.matches(entry, n, o, loose))
+                     and (n, entry["ref"]) not in rejected and self.matches(entry, n, o, loose))
 
-    def payment(self, number, order, approved_ref, report):
+    def payment(self, number, order, approved_ref, report, rejected=frozenset()):
         self.open("magaza", number)
         require(self.read("order-state") == "Aktif" and self.read("customer") == order["customer"]
                 and self.read("total") == order["amount"],
                 "Sipariş bilgileri değişti.", "mismatch")
         if self.read("payment") == "Ödendi":
             return
-        unmatched = [m for m in self.movements if m["matched"] == "—"]
+        unmatched = [m for m in self.movements if m["matched"] == "—" and (number, m["ref"]) not in rejected]
+        hours = int(self.read("hours"))
+        late = f"Gecikmiş havale · {hours} saat · {order['customer']} · {order['amount']}" if hours >= 72 else ""
+
+        def flag(message):
+            return f"{late} · {message}" if late else message
+
         # A spelling difference is never approved automatically. The operator confirms the receipt first.
         loose = bool(approved_ref)
         matches = [m for m in unmatched if self.matches(m, number, order, loose)]
@@ -105,24 +111,25 @@ class Batch:
             matches = [m for m in matches if m["ref"] == approved_ref]
             require(len(matches) == 1, "Onaylanan banka hareketi artık uygun değil.", "payment")
         if not matches:
-            near = [m for m in unmatched if self.matches(m, number, order, loose=True)]
+            # A movement that exactly fits another waiting order belongs to that order.
+            near = [m for m in unmatched if self.matches(m, number, order, loose=True)
+                    and not self.candidates(m, False, rejected)]
             if near:
                 require(len(near) == 1, "Birden fazla banka hareketi bulundu.", "payment")
                 entry = near[0]
-                return Outcome("review", f"Gönderen adı farklı yazılmış · {entry['sender']} · {entry['amount']}. "
-                               "Dekontu personel onaylamalı.", movement=entry["ref"], cause="payment",
-                               candidates=self.candidates(entry, loose=True))
-            hours = int(self.read("hours"))
-            if hours >= 72:
-                return Outcome("waiting", f"Gecikmiş havale · {hours} saat · {order['customer']} · {order['amount']}",
-                               overdue=True)
+                return Outcome("review", flag(f"Gönderen adı farklı yazılmış · {entry['sender']} · "
+                               f"{entry['amount']}. Dekontu personel onaylamalı."), movement=entry["ref"],
+                               cause="payment", candidates=self.candidates(entry, True, rejected),
+                               overdue=bool(late))
+            if late:
+                return Outcome("waiting", late, overdue=True)
             return Outcome("waiting", "Banka havalesi bekleniyor.")
         require(len(matches) == 1, "Birden fazla banka hareketi bulundu.", "payment")
         entry = matches[0]
-        candidates = self.candidates(entry, loose)
+        candidates = self.candidates(entry, loose, rejected)
         if len(candidates) > 1 and not approved_ref:
-            return Outcome("review", f"{entry['sender']} · {entry['amount']} için birden fazla sipariş var.",
-                           movement=entry["ref"], candidates=candidates, cause="payment")
+            return Outcome("review", flag(f"{entry['sender']} · {entry['amount']} için birden fazla sipariş var."),
+                           movement=entry["ref"], candidates=candidates, cause="payment", overdue=bool(late))
         require(number in candidates, "Banka hareketi siparişle uyuşmuyor.", "payment")
         self.page.get_by_label("Hareket no").fill(entry["ref"])
         self.submit("Ödemeyi onayla", number)
@@ -139,12 +146,12 @@ class Batch:
         require(transfer.is_visible(), "Transfer talebi doğrulanamadı.")
         return Outcome("waiting", f"{self.read('transfer')} · Mağazadan depoya transfer bekleniyor.")
 
-    def process(self, number, report, after_invoice=None, approved_ref=None):
+    def process(self, number, report, after_invoice=None, approved_ref=None, rejected=frozenset()):
         order = self.orders[number]
         if order["order-state"] != "Aktif":
             return self.cancel(number, order)
         if order["payment"] != "Ödendi":
-            result = self.payment(number, order, approved_ref, report)
+            result = self.payment(number, order, approved_ref, report, rejected)
             if result:
                 return result
         try:

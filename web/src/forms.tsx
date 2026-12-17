@@ -108,18 +108,19 @@ export function Resolve({ review, close, saved, blocked }: Actions & { review: R
   const [selected, select] = useState('')
   const [note, setNote] = useState('')
   const match = review.candidates.length > 0
+  const reject = selected === 'none'
   return <Dialog title="Manuel inceleme" close={close} onSave={async () => {
     const result = await api<{run_id: number | null}>('reviews/' + review.id + '/resolve', 'POST',
-      { order_no: selected || null, note: note.trim() })
+      reject ? { reject: true, note: note.trim() } : { order_no: selected || null, note: note.trim() })
     saved(result.run_id ?? undefined)
-  }} button={<><ClipboardCheck/>{match ? 'Eşleştir ve başlat' : 'Kaydı kapat'}</>}
+  }} button={<><ClipboardCheck/>{reject ? 'Hareketi reddet' : match ? 'Eşleştir ve başlat' : 'Kaydı kapat'}</>}
     disabled={!note.trim() || (match && (!selected || blocked))}>
     <div className="stack gap-1"><OrderLink no={review.order_no}/>
       {review.cause && <p className="muted">Neden · {causes[review.cause]}</p>}<p>{review.reason}</p>
       {review.movement && <p className="muted">Hareket · {review.movement}</p>}
     </div>
     {match && <>
-      <p>Yalnızca doğruladığın siparişi seç. Kanıt yoksa incelemeyi açık bırak.</p>
+      <p>Yalnızca doğruladığın siparişi seç. Hareket hiçbirine ait değilse reddet. Kanıt yoksa incelemeyi açık bırak.</p>
       <div className="grid gap-2">{review.candidates.map(no =>
         <div className="row candidate" key={no}>
           <label className="check"><input type="radio" name="order" value={no}
@@ -127,8 +128,13 @@ export function Resolve({ review, close, saved, blocked }: Actions & { review: R
           <a className="link" target="_blank" rel="noreferrer"
             href={simulation + '/magaza?no=' + encodeURIComponent(no)}>Siparişi gör<ArrowUpRight/></a>
         </div>
-      )}</div>
-      {blocked && <p className="muted">Eşleştirme için aktif çalışmanın bitmesini bekle.</p>}
+      )}
+        {review.movement && <div className="row candidate">
+          <label className="check"><input type="radio" name="order" value="none"
+            checked={reject} onChange={() => select('none')}/>Hiçbiri · Hareket bu siparişlere ait değil</label>
+        </div>}
+      </div>
+      {blocked && <p className="muted">Karar için aktif çalışmanın bitmesini bekle.</p>}
     </>}
     <label>Çözüm notu
       <textarea rows={3} value={note} required maxLength={500} placeholder="Kararının gerekçesini yaz"

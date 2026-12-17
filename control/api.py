@@ -46,6 +46,7 @@ class Schedule(BaseModel):
 class Decision(BaseModel):
     order_no: str | None = Field(default=None, pattern=ORDER)
     note: str = Field(min_length=1, max_length=500)
+    reject: bool = False
 
 
 @app.get("/api/health")
@@ -141,7 +142,13 @@ def resolve(review_id: int, decision: Decision):
         if not case:
             raise HTTPException(409, "İnceleme zaten kapatılmış veya bulunamadı.")
         followup = None
-        if case["candidates"] or decision.order_no:
+        if decision.reject:
+            if not case["movement"] or decision.order_no:
+                raise HTTPException(422, "Yalnızca banka hareketi önerisi reddedilebilir.")
+            # A run that already read the old decision could open the same review again.
+            if db.execute("SELECT 1 FROM runs WHERE status=ANY(%s)", (list(store.ACTIVE),)).fetchone():
+                raise HTTPException(409, BUSY)
+        elif case["candidates"] or decision.order_no:
             if decision.order_no not in case["candidates"]:
                 raise HTTPException(422, "Listeden bir sipariş seçin.")
             followup = store.enqueue(db, decision.order_no, "manual", dataset=case["dataset"],
@@ -149,9 +156,10 @@ def resolve(review_id: int, decision: Decision):
             if not followup:
                 raise HTTPException(409, BUSY)
         db.execute("""
-            UPDATE reviews SET note=%s,chosen_order=%s,resolved_at=now(),followup=%s WHERE id=%s
-        """, (note, decision.order_no, followup, review_id))
-        store.event(db, case["run_id"], "Operatör kararı · " + note, decision.order_no or case["order_no"])
+            UPDATE reviews SET note=%s,chosen_order=%s,resolved_at=now(),followup=%s,rejected=%s WHERE id=%s
+        """, (note, decision.order_no, followup, decision.reject, review_id))
+        label = f"Operatör kararı · {case['movement']} reddedildi · " if decision.reject else "Operatör kararı · "
+        store.event(db, case["run_id"], label + note, decision.order_no or case["order_no"])
     return {"ok": True, "run_id": followup}
 
 

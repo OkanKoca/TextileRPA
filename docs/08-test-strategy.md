@@ -67,7 +67,7 @@ Her `RESULT` satırı, kontrolleri geçen tek bir turdur. Bu komut ayrı bir ge�
 
 ## Deney hedefleri
 
-[Hata deneyinde](10-hata-deneyi.md) 14 planlı hatanın tamamı kayda geçti. Robot, dört hatasız kontrolde yanlış alarm vermedi. Bu deneyin kapsadığı vakalarda tespit oranı %100 oldu. Gerçek manuel süre tasarrufu henüz ölçülmedi.
+[Hata deneyinde](10-hata-deneyi.md) 15 planlı hatanın tamamı kayda geçti. Robot, dört hatasız kontrolde yanlış alarm vermedi. Bu deneyin kapsadığı vakalarda tespit oranı %100 oldu. Gerçek manuel süre tasarrufu henüz ölçülmedi.
 
 | Doğru işlem | Süre tasarrufu | Kayıt kapsamı |
 |---|---|---|

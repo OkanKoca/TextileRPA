@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from control import store, worker
 from control.api import app
+from robot.batch import name_key
 from test_robot import base_url, browser, page, posts
 
 
@@ -136,4 +137,64 @@ def test_different_sender_is_not_a_spelling_difference(db, base_url, page, posts
     db.execute("UPDATE bank.movements SET sender='ECE ORNEKLER' WHERE ref='HV-1004'")
     item, = perform(db, page, base_url, "SIP-1004")["items"]
     assert (item["status"], item["message"]) == ("waiting", "Banka havalesi bekleniyor.")
+    assert not posts and not store.snapshot()["reviews"]
+
+
+def test_bank_name_key_folds_case_accents_and_spacing():
+    assert name_key("KÂMİL  ORNEK") == name_key("Kâmil Örnek") == name_key("kamil örnek")
+    assert name_key("IŞIK") == name_key("Işık")
+    assert name_key("ECE ORNEKLER") != name_key("Ece Örnek")
+
+
+def test_operator_can_reject_a_misspelled_sender(db, base_url, page, posts, client):
+    db.execute("UPDATE bank.movements SET sender='ECE ORNEK' WHERE ref='HV-1004'")
+    perform(db, page, base_url, "SIP-1004")
+    case, = store.snapshot()["reviews"]
+    with TestClient(app) as api:
+        both = {"reject": True, "order_no": "SIP-1004", "note": "Başka müşteri."}
+        assert api.post(f"/api/reviews/{case['id']}/resolve", json=both).status_code == 422
+        decision = api.post(f"/api/reviews/{case['id']}/resolve", json={"reject": True, "note": "Başka müşteri."})
+        assert decision.json() == {"ok": True, "run_id": None}
+    assert db.execute("SELECT rejected FROM reviews WHERE id=%s", (case["id"],)).fetchone()["rejected"]
+    item, = perform(db, page, base_url, "SIP-1004")["items"]
+    assert (item["status"], item["message"]) == ("waiting", "Banka havalesi bekleniyor.")
+    assert not posts and not store.snapshot()["reviews"]
+
+
+def test_misspelled_sender_after_72_hours_also_reports_the_delay(db, base_url, page, posts, client):
+    db.execute("UPDATE bank.movements SET sender='ECE ORNEK' WHERE ref='HV-1004'")
+    db.execute("UPDATE commerce.orders SET hours=72 WHERE number='SIP-1004'")
+    item, = perform(db, page, base_url, "SIP-1004")["items"]
+    assert item["status"] == "review" and item["overdue"]
+    assert item["message"].startswith("Gecikmiş havale · 72 saat · Ece Örnek · 1.250,00 TL · Gönderen adı farklı")
+
+
+def test_exact_owner_wins_over_a_spelling_match(db, base_url, page, posts, client):
+    db.execute("""UPDATE commerce.orders SET customer='Ece Ornek', total=1250, paid=false, payment='Havale'
+                  WHERE number='SIP-1014'""")
+    item, = perform(db, page, base_url, "SIP-1014")["items"]
+    assert (item["status"], item["message"]) == ("waiting", "Banka havalesi bekleniyor.")
+    assert not store.snapshot()["reviews"]
+    assert perform(db, page, base_url, "SIP-1004")["items"][0]["tracking"] == "KRG-1004"
+
+
+def test_spelling_review_closes_once_the_order_is_paid(db, base_url, page, posts, client):
+    db.execute("UPDATE bank.movements SET sender='ECE ORNEK' WHERE ref='HV-1004'")
+    perform(db, page, base_url, "SIP-1004")
+    assert len(store.snapshot()["reviews"]) == 1
+    db.execute("UPDATE bank.movements SET sender='Ece Örnek' WHERE ref='HV-1004'")
+    assert perform(db, page, base_url, "SIP-1004")["items"][0]["status"] == "shipped"
+    assert not store.snapshot()["reviews"]
+
+
+def test_rejecting_a_shared_transfer_keeps_both_orders_waiting(db, base_url, page, posts, client):
+    perform(db, page, base_url, "SIP-1005")
+    case, = store.snapshot()["reviews"]
+    assert case["candidates"] == ["SIP-1005", "SIP-1013"]
+    with TestClient(app) as api:
+        decision = api.post(f"/api/reviews/{case['id']}/resolve", json={"reject": True, "note": "Dekont yok."})
+        assert decision.status_code == 200
+    for number in ("SIP-1005", "SIP-1013"):
+        item, = perform(db, page, base_url, number)["items"]
+        assert (item["status"], item["message"]) == ("waiting", "Banka havalesi bekleniyor.")
     assert not posts and not store.snapshot()["reviews"]

@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -110,7 +111,7 @@ def test_payment_reference_can_only_be_used_once(client, post):
     assert match(winner).status_code == 200
 
 
-@pytest.mark.parametrize("sender", ["ECE ORNEK", "  ece   örnek "])
+@pytest.mark.parametrize("sender", ["ECE ORNEK", "  ece   örnek ", unicodedata.normalize("NFD", "Ece Örnek")])
 def test_bank_spelling_of_the_same_name_is_accepted(client, post, sender):
     from simulation.db import Movement, Session
 
