@@ -32,17 +32,18 @@ def ensure_running(db, run_id):
 def persist(db, run_id, dataset, number, result, screenshot):
     with db.transaction():
         db.execute("""
-            INSERT INTO items(run_id,order_no,status,message,invoice,tracking,carrier,overdue)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+            INSERT INTO items(run_id,order_no,status,message,invoice,tracking,carrier,overdue,cause)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
         """, (run_id, number, result.status, result.message, result.invoice,
-              result.tracking, result.carrier, result.overdue))
+              result.tracking, result.carrier, result.overdue, result.cause))
         level = {"review": "warning", "error": "error"}.get(result.status, "info")
         store.event(db, run_id, result.message, number, level, screenshot)
         if result.status in ("review", "error"):
             db.execute("""
-                INSERT INTO reviews(run_id,dataset,order_no,reason,movement,candidates)
-                VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING
-            """, (run_id, dataset, number, result.message, result.movement, list(result.candidates)))
+                INSERT INTO reviews(run_id,dataset,order_no,reason,movement,candidates,cause)
+                VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING
+            """, (run_id, dataset, number, result.message, result.movement, list(result.candidates),
+                  result.cause))
         else:
             db.execute("""
                 UPDATE reviews SET resolved_at=now(),note='Yeni çalışmada doğrulandı.'
@@ -80,11 +81,11 @@ def process(db, run, batch, number):
             result = batch.process(number, report, checkpoint, run["approved_ref"])
             break
         except ReviewRequired as exc:
-            result = Outcome("review", str(exc))
+            result = Outcome("review", str(exc), cause=exc.cause)
             break
         except BrowserError as exc:
             if attempt == 3:
-                result = Outcome("error", "Ekran açılamadı. Üç yeniden deneme başarısız oldu.")
+                result = Outcome("error", "Ekran açılamadı. Üç yeniden deneme başarısız oldu.", cause="system")
                 break
             store.event(db, run_id, f"Bağlantı sorunu · Yeniden deneme {attempt+1}/3 · "
                         + str(exc).splitlines()[0][:180], number, "warning")

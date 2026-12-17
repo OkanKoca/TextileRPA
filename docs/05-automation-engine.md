@@ -44,7 +44,7 @@ flowchart LR
 
 Robot hedef uygulamalara yalnızca tarayıcıdan ulaşır. Personelin kullandığı alanları doldurur ve sonucu ekrandan okur.
 
-Alanları `data-testid` adlarıyla, düğme ve bağlantıları ekrandaki adlarıyla bulur. Görünüm sınıfları değişse de okuma bozulmaz. `test_robot_does_not_depend_on_styling_classes` bütün sınıfları kaldırılmış sayfada tam akışı doğrular.
+Alanları `data-testid` adlarıyla, düğme ve bağlantıları ekrandaki adlarıyla bulur. Görünüm sınıfları değişse de okuma bozulmaz. `test_robot_does_not_depend_on_styling_classes` mağaza ve ERP ekranlarındaki sipariş akışını bütün sınıfları kaldırılmış sayfalarda doğrular.
 
 ## 08 · Zamanlama
 
@@ -80,6 +80,8 @@ flowchart LR
 ```
 
 Robot, sonucu belirsiz bir işlemi tekrarlamadan önce ekranda doğrular. Belirsizlik sürerse kararı personele bırakır.
+
+Personele giden her sipariş bir neden koduyla kaydedilir. Panel, çalışmada insan gereken sipariş oranını ve nedenlere göre dağılımı gösterir. Excel raporunda her siparişin nedeni, günlük özette o gün ilk kez görülen nedenlerin sayısı yer alır.
 
 <details>
 <summary>Robot hangi bilgileri saklar?</summary>

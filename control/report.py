@@ -9,6 +9,8 @@ from openpyxl.utils import get_column_letter
 ISTANBUL = ZoneInfo("Europe/Istanbul")
 LABELS = {"shipped": "Gönderildi", "cancelled": "İptal", "waiting": "Bekliyor",
           "review": "İnceleme", "error": "Hata", "info": "Bilgi", "warning": "Uyarı"}
+CAUSES = {"payment": "Ödeme", "stock": "Stok", "address": "Adres", "cancellation": "İptal ve iade",
+          "mismatch": "Kayıt uyuşmazlığı", "screen": "Ekran doğrulanamadı", "system": "Teknik hata"}
 
 
 def sheet(book, title, columns, widths, rows):
@@ -34,7 +36,7 @@ def sheet(book, title, columns, widths, rows):
     return page
 
 
-def daily_workbook(day, records):
+def daily_workbook(day, records, causes=()):
     book = Workbook()
     book.remove(book.active)
     packages = [r for r in records if r["tracking"]]
@@ -48,6 +50,9 @@ def daily_workbook(day, records):
             r["recorded_at"].astimezone(ISTANBUL).strftime("%H:%M:%S")) for r in packages))
     sheet(book, "Müşteri hizmetleri", ["Veri seti", "Sipariş", "Gecikme bildirimi"], [22, 18, 75],
           ((r["dataset"], r["order_no"], r["message"]) for r in overdue))
+    # Half percentages round up, as in the dashboard.
+    sheet(book, "İstisna nedenleri", ["Neden", "Sipariş sayısı"], [30, 16],
+          ((CAUSES[c["cause"]], c["count"]) for c in causes))
     output = BytesIO()
     book.save(output)
     return output.getvalue()
@@ -59,16 +64,19 @@ def workbook(run):
     items = run["items"]
     packages = Counter(dict((i["tracking"], i["carrier"]) for i in items if i["tracking"]).values())
     totals = Counter(i["status"] for i in items)
+    person = totals["review"] + totals["error"]
     sheet(book, "Özet", ["TextileRPA · Simülasyon", f"Çalışma {run['id']}"], [34, 36], [
         ("Başlangıç · Türkiye", run["created_at"].astimezone(ISTANBUL).strftime("%d.%m.%Y %H:%M")),
         ("Veri seti", run["dataset"]), ("Toplam sipariş", run["total"]), ("İşlenen", len(items)),
         ("Adım beklemesi", f"{run['step_delay_ms']} ms" if run["step_delay_ms"] else "Yok"),
         *((LABELS[key], totals[key]) for key in ("shipped","review","waiting","cancelled","error")),
+        ("İnsan gereken", f"{person} / {len(items)} · %{int(person * 100 / len(items) + 0.5)}" if items else "Yok"),
+        *((CAUSES[c["cause"]], c["count"]) for c in run["causes"]),
         ("Benzersiz paket", sum(packages.values())), *sorted(packages.items())
     ])
-    sheet(book, "Siparişler", ["Sipariş", "Sonuç", "Açıklama", "Fatura", "Taşıyıcı", "Takip"],
-          [18, 18, 66, 19, 22, 26], ((i["order_no"], LABELS[i["status"]], i["message"], i["invoice"],
-            i["carrier"], i["tracking"]) for i in items))
+    sheet(book, "Siparişler", ["Sipariş", "Sonuç", "Neden", "Açıklama", "Fatura", "Taşıyıcı", "Takip"],
+          [18, 18, 22, 66, 19, 22, 26], ((i["order_no"], LABELS[i["status"]], CAUSES.get(i["cause"]),
+            i["message"], i["invoice"], i["carrier"], i["tracking"]) for i in items))
     sheet(book, "Gecikmiş havaleler", ["Sipariş", "Müşteri hizmetlerine iletilecek kayıt"],
           [20, 75], ((i["order_no"], i["message"]) for i in items if i["message"].startswith("Gecikmiş havale")))
     sheet(book, "İşlem geçmişi", ["Türkiye saati", "Sipariş", "Tür", "Açıklama"], [26,18,16,85],

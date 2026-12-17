@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, Boxes, Check, Clock3, ClipboardCheck, Package, Play, X } from 'lucide-react'
-import { api, date, seconds, simulation, speeds, type Review, type Run, type Schedule } from './api'
+import { api, causes, date, seconds, simulation, speeds, type Review, type Run, type Schedule } from './api'
 
 export function OrderLink({ no }: { no: string }) {
   return <a className="link" target="_blank" rel="noreferrer"
@@ -114,7 +114,8 @@ export function Resolve({ review, close, saved, blocked }: Actions & { review: R
     saved(result.run_id ?? undefined)
   }} button={<><ClipboardCheck/>{match ? 'Eşleştir ve başlat' : 'Kaydı kapat'}</>}
     disabled={!note.trim() || (match && (!selected || blocked))}>
-    <div className="stack gap-1"><OrderLink no={review.order_no}/><p>{review.reason}</p>
+    <div className="stack gap-1"><OrderLink no={review.order_no}/>
+      {review.cause && <p className="muted">Neden · {causes[review.cause]}</p>}<p>{review.reason}</p>
       {review.movement && <p className="muted">Hareket · {review.movement}</p>}
     </div>
     {match && <>

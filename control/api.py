@@ -176,7 +176,8 @@ def daily(day: date | None = None):
     day = day or datetime.now(ISTANBUL).date()
     with store.database() as db:
         records = store.daily_records(db, day)
-    return excel(daily_workbook(day, records), day.isoformat())
+        causes = store.daily_causes(db, day)
+    return excel(daily_workbook(day, records, causes), day.isoformat())
 
 
 def excel(content, suffix):

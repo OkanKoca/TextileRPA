@@ -33,6 +33,9 @@ def test_full_batch_retries_repeats_and_manual_choice(db, base_url, page, posts)
     assert [run[k] for k in ("processed", "shipped", "waiting", "review", "cancelled", "errors")] == [
         20, 12, 2, 5, 1, 0]
     assert any("Yeniden deneme 1/3" in e["message"] for e in run["events"])
+    assert {i["order_no"]: i["cause"] for i in run["items"] if i["status"] == "review"} == {
+        "SIP-1005": "payment", "SIP-1006": "stock", "SIP-1009": "cancellation",
+        "SIP-1012": "address", "SIP-1013": "payment"}
     assert posts.count("/erp/fatura") == 11
     assert posts.count("/kargo/gonder") == 12
     assert posts.count("/magaza/odeme") == 1
@@ -115,6 +118,7 @@ def test_sender_spelling_waits_for_operator_approval(db, base_url, page, posts, 
     db.execute("UPDATE bank.movements SET sender='ECE ORNEK' WHERE ref='HV-1004'")
     item, = perform(db, page, base_url, "SIP-1004")["items"]
     assert item["status"] == "review" and "Gönderen adı farklı yazılmış · ECE ORNEK" in item["message"]
+    assert item["cause"] == "payment"
     assert not posts
     case, = store.snapshot()["reviews"]
     assert (case["movement"], case["candidates"]) == ("HV-1004", ["SIP-1004"])

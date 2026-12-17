@@ -22,13 +22,20 @@ export interface Review {
   run_id: number
   order_no: string
   reason: string
+  cause: Cause | null
   movement: string | null
   candidates: string[]
   created_at: string
 }
+export type Cause = 'payment' | 'stock' | 'address' | 'cancellation' | 'mismatch' | 'screen' | 'system'
+export const causes: Record<Cause, string> = {
+  payment: 'Ödeme', stock: 'Stok', address: 'Adres', cancellation: 'İptal ve iade',
+  mismatch: 'Kayıt uyuşmazlığı', screen: 'Ekran doğrulanamadı', system: 'Teknik hata'
+}
 export interface Item {
   order_no: string
   status: 'shipped' | 'review' | 'waiting' | 'cancelled' | 'error'
+  cause: Cause | null
   message: string
   invoice: string | null
   tracking: string | null
@@ -36,6 +43,7 @@ export interface Item {
 }
 export interface RunDetail extends Run {
   items: Item[]
+  causes: { cause: Cause, count: number }[]
   events: { id: number, has_screenshot: boolean, at: string, order_no: string | null, message: string, level: 'info' | 'warning' | 'error' }[]
 }
 export interface Schedule { enabled: boolean, minutes: number, next_at: string | null }

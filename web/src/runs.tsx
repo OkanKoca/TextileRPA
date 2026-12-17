@@ -4,7 +4,7 @@ import {
   CirclePause, CircleX, Clock3, Download, FileText, Image, Landmark, LoaderCircle,
   PackageCheck, Pause, Play, Search, ShoppingBag, Truck, XCircle
 } from 'lucide-react'
-import { api, date, done, pace, scope, simulation, speed, type Item, type Run, type RunDetail } from './api'
+import { api, causes, date, done, pace, scope, simulation, speed, type Item, type Run, type RunDetail } from './api'
 import { OrderLink } from './forms'
 
 const statuses = {
@@ -137,8 +137,14 @@ export function Results({ detail }: { detail: RunDetail }) {
   const [filter, setFilter] = useState('')
   const items = detail.items.filter(item => (!filter || item.status === filter) &&
     item.order_no.includes(query.trim().toUpperCase()))
+  const processed = detail.items.length
+  const person = detail.review + detail.errors
   return <section className="card results">
     <header className="row"><h2>Sipariş sonuçları</h2><span className="muted">{items.length} sipariş</span></header>
+    {processed > 0 && <p className="muted mt-1">
+      İnsan gereken · {person} / {processed} · %{Math.round(person * 100 / processed)}
+      {detail.causes.map(({ cause, count }) => ' · ' + causes[cause] + ' ' + count).join('')}
+    </p>}
     <div className="flex gap-2 my-4">
       <input type="search" aria-label="Sipariş ara" placeholder="Sipariş ara" value={query}
         onChange={e => setQuery(e.target.value)}/>
@@ -149,7 +155,11 @@ export function Results({ detail }: { detail: RunDetail }) {
     </div>
     {!items.length && <Empty>{detail.items.length ? 'Eşleşme bulunamadı.' : 'Henüz sonuç yok.'}</Empty>}
     <ul>{items.map(item => <li className="stack gap-2" key={item.order_no}>
-      <div className="row"><OrderLink no={item.order_no}/><Badge status={item.status}/></div>
+      <div className="row"><OrderLink no={item.order_no}/>
+        <span className="flex items-center gap-2">
+          {item.cause && <span className="muted">{causes[item.cause]}</span>}<Badge status={item.status}/>
+        </span>
+      </div>
       <p>{item.message}</p>
       {item.invoice && <p className="muted">Fatura · {item.invoice}</p>}
       {item.tracking && <a href={simulation + '/kargo?no=' + item.order_no} className="link"

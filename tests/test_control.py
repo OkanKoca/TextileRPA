@@ -1,6 +1,7 @@
 import re
 from io import BytesIO
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
@@ -178,8 +179,36 @@ def test_excel_report_and_event_screenshot(api):
     summary = dict(book["Özet"].values)
     assert summary["Toplam sipariş"] == summary["İşlenen"] == 2
     assert summary["Benzersiz paket"] == summary["İplik Kargo"] == 1
-    assert book["Siparişler"]["F2"].value == "KRG-1001"
+    assert book["Siparişler"]["G2"].value == "KRG-1001"
     assert book["Gecikmiş havaleler"]["A2"].value == "SIP-1003"
     last = book["İşlem geçmişi"]["D3"]
     assert last.value == "=1+2" and last.data_type == "s"
     book.close()
+
+
+def test_report_counts_why_orders_needed_a_person(api):
+    run_id = start(api)
+    with store.database() as db:
+        db.execute("""UPDATE runs SET orders=ARRAY['SIP-1001','SIP-1005','SIP-1012','SIP-1013'],
+                      status='completed', dataset='demo-set', finished_at=now() WHERE id=%s""", (run_id,))
+        db.execute("""
+            INSERT INTO items(run_id,order_no,status,message,cause) VALUES
+            (%s,'SIP-1001','shipped','Paket hazır',NULL),
+            (%s,'SIP-1005','review','İki aday var.','payment'),
+            (%s,'SIP-1012','review','Teslimat adresi eksik.','address'),
+            (%s,'SIP-1013','review','İki aday var.','payment')
+        """, (run_id,) * 4)
+    with store.database() as db, pytest.raises(psycopg.errors.CheckViolation):
+        db.execute("INSERT INTO items(run_id,order_no,status,message,cause) VALUES (%s,'SIP-1002','review','x','other')",
+                   (run_id,))
+    assert api.get(f"/api/runs/{run_id}").json()["causes"] == [
+        {"cause": "payment", "count": 2}, {"cause": "address", "count": 1}]
+    book = load_workbook(BytesIO(api.get(f"/api/runs/{run_id}/report.xlsx").content))
+    summary = dict(book["Özet"].values)
+    assert summary["İnsan gereken"] == "3 / 4 · %75"
+    assert (summary["Ödeme"], summary["Adres"]) == (2, 1)
+    assert [row[2] for row in book["Siparişler"].values][1:] == [None, "Ödeme", "Adres", "Ödeme"]
+    book.close()
+    daily = load_workbook(BytesIO(api.get("/api/reports/daily.xlsx").content))
+    assert list(daily["İstisna nedenleri"].values) == [("Neden", "Sipariş sayısı"), ("Ödeme", 2), ("Adres", 1)]
+    daily.close()

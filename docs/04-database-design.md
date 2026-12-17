@@ -100,6 +100,8 @@ erDiagram
 
 Tek bir belirsiz havale iki siparişi ilgilendirebilir. İkisi de aynı inceleme kaydına bağlanır.
 
+İnceleme ve hata sonuçları sabit bir neden kodu taşır. İş nedenleri ödeme, stok, adres, iptal ve iade, kayıt uyuşmazlığıdır. Robot tarafındaki nedenler ekran doğrulanamadı ve teknik hatadır. Veritabanı listede olmayan kodu reddeder.
+
 </details>
 
 <details>

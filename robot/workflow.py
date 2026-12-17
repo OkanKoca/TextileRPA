@@ -10,9 +10,18 @@ ORDER = "SIP-1001"
 class ReviewRequired(Exception):
     """A person needs to check this order before the next action."""
 
+    # Business causes: payment, stock, address, cancellation, mismatch.
+    # "screen" means the robot could not read or verify the page.
+    cause = "screen"
+
+    def __init__(self, reason: str, cause: str | None = None):
+        super().__init__(reason)
+        if cause:
+            self.cause = cause
+
 
 class InsufficientStock(ReviewRequired):
-    pass
+    cause = "stock"
 
 
 class DatasetChanged(Exception):
@@ -26,9 +35,9 @@ class Result:
     outcome: str
 
 
-def require(condition: bool, reason: str) -> None:
+def require(condition: bool, reason: str, cause: str | None = None) -> None:
     if not condition:
-        raise ReviewRequired(reason)
+        raise ReviewRequired(reason, cause)
 
 
 def text(page: Page, testid: str) -> str:
@@ -47,7 +56,8 @@ def check_screen(page: Page, dataset: str | None, number: str | None = None) -> 
         raise DatasetChanged("Veri seti değişti. Güncel listeyle yeni çalışma başlatın.")
     alert = page.get_by_role("alert")
     if alert.is_visible():
-        raise ReviewRequired(alert.inner_text())
+        # The target system refused the action, so its records differ from what the robot read.
+        raise ReviewRequired(alert.inner_text(), "mismatch")
     require(page.get_by_text("Simülasyon", exact=True).is_visible(), "Simülasyon ekranı doğrulanamadı.")
     if number:
         require(text(page, "order-number") == number, "Sipariş numarası değişti.")
@@ -55,11 +65,11 @@ def check_screen(page: Page, dataset: str | None, number: str | None = None) -> 
 
 def check_panel(page: Page, title: str, number: str, dataset: str | None) -> None:
     check_screen(page, dataset, number)
-    require(page.get_by_test_id("order-state").inner_text() == "Aktif", "Sipariş artık aktif değil.")
+    require(page.get_by_test_id("order-state").inner_text() == "Aktif", "Sipariş artık aktif değil.", "cancellation")
     require(page.get_by_role("heading", name=title, exact=True).is_visible(), "Beklenen panel açılmadı.")
-    require(page.get_by_text("Ödeme alındı", exact=True).is_visible(), "Ödeme doğrulanmadı.")
+    require(page.get_by_text("Ödeme alındı", exact=True).is_visible(), "Ödeme doğrulanmadı.", "payment")
     address = text(page, "address")
-    require(bool(address) and address != "Adres eksik", "Teslimat adresi eksik.")
+    require(bool(address) and address != "Adres eksik", "Teslimat adresi eksik.", "address")
 
 
 @dataclass(frozen=True)
@@ -75,7 +85,7 @@ def read_item(page: Page) -> Item:
     match = re.search(r"· (\d+) adet$", variant)
     require(bool(sku and match and int(match[1]) > 0), "Ürün veya adet doğrulanamadı.")
     require(text(page, "payment-note") in {f"Kredi kartı · {total}", f"Havale · {total}"},
-            "Ödeme ile sipariş tutarı farklı.")
+            "Ödeme ile sipariş tutarı farklı.", "payment")
     return Item(sku, variant, int(match[1]), total)
 
 
@@ -94,10 +104,10 @@ def read_invoice(page: Page, item: Item) -> str | None:
     require(record.count() == 1 and record.is_visible(), "Fatura durumu belirsiz.")
     fields = record.inner_text().split(" · ")
     require(len(fields) == 3 and bool(fields[0]) and fields[1] == item.total,
-            "Fatura numarası veya tutarı doğrulanamadı.")
+            "Fatura numarası veya tutarı doğrulanamadı.", "mismatch")
     detail = text(page, "invoice-line")
     require(detail == f"Fatura kalemi · {item.sku} · {item.quantity} adet",
-            "Faturadaki ürün veya adet siparişle uyuşmuyor.")
+            "Faturadaki ürün veya adet siparişle uyuşmuyor.", "mismatch")
     return fields[0]
 
 
@@ -112,9 +122,9 @@ def process_order(page: Page, base_url: str, report: Callable[[str], None] = pri
 
     navigate(page, page.get_by_role("link", name="ERP", exact=True))
     check_panel(page, "Fatura kontrolü", number, dataset)
-    require(read_item(page) == item, "ERP ve mağaza siparişi farklı.")
+    require(read_item(page) == item, "ERP ve mağaza siparişi farklı.", "mismatch")
     invoice = read_invoice(page, item)
-    require(original == invoice, "Panellerde farklı fatura bilgileri var.")
+    require(original == invoice, "Panellerde farklı fatura bilgileri var.", "mismatch")
     before = None
     if invoice is None:
         before = read_stock(page, "Depo stoğu")
@@ -123,7 +133,7 @@ def process_order(page: Page, base_url: str, report: Callable[[str], None] = pri
         report(f"ERP · {item.sku} · Depoda {before} adet. Fatura oluşturuluyor.")
         navigate(page, page.get_by_role("button", name="Fatura Oluştur", exact=True))
         check_panel(page, "Fatura kontrolü", number, dataset)
-        require(read_item(page) == item, "Fatura sırasında sipariş değişti.")
+        require(read_item(page) == item, "Fatura sırasında sipariş değişti.", "mismatch")
         invoice = read_invoice(page, item)
         require(invoice is not None, "Fatura kaydı doğrulanamadı.")
     else:
@@ -131,7 +141,7 @@ def process_order(page: Page, base_url: str, report: Callable[[str], None] = pri
 
     remaining = read_stock(page, "Kalan stok")
     if before is not None:
-        require(remaining == before - item.quantity, "Stok düşümü beklenen miktarla uyuşmuyor.")
+        require(remaining == before - item.quantity, "Stok düşümü beklenen miktarla uyuşmuyor.", "mismatch")
     report(f"ERP · {invoice} doğrulandı. Kalan stok {remaining} adet.")
     if after_invoice:
         after_invoice(invoice)
@@ -155,5 +165,5 @@ def process_order(page: Page, base_url: str, report: Callable[[str], None] = pri
 def verify_shop(page: Page, item: Item, invoice: str, remaining: int, number, dataset) -> None:
     check_panel(page, "Sipariş süreci", number, dataset)
     require(read_item(page) == item and read_invoice(page, item) == invoice,
-            "Mağaza ekranındaki sipariş veya fatura değişti.")
-    require(read_stock(page, "Kalan stok") == remaining, "Mağaza ve ERP stoğu farklı.")
+            "Mağaza ekranındaki sipariş veya fatura değişti.", "mismatch")
+    require(read_stock(page, "Kalan stok") == remaining, "Mağaza ve ERP stoğu farklı.", "mismatch")

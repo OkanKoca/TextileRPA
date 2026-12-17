@@ -21,6 +21,7 @@ class Outcome:
     movement: str | None = None
     candidates: tuple[str, ...] = ()
     overdue: bool = False
+    cause: str | None = None
 
 
 def rows(page, row, fields):
@@ -66,7 +67,8 @@ class Batch:
             return Outcome("waiting", "İptal onayı bekleniyor.")
         require(order["order-state"] == "İptal", "Sipariş durumu tanınmadı.")
         if order["payment"] == "Ödendi" or any(m["order-no"] == number for m in self.movements):
-            return Outcome("review", "İptal edilen siparişe ödeme geldi. İade için personel kararı gerekiyor.")
+            return Outcome("review", "İptal edilen siparişe ödeme geldi. İade için personel kararı gerekiyor.",
+                           cause="cancellation")
         self.open("erp", number)
         if self.read("cancel-status") == "Açık":
             self.submit("İptali kaydet", number)
@@ -92,7 +94,7 @@ class Batch:
         self.open("magaza", number)
         require(self.read("order-state") == "Aktif" and self.read("customer") == order["customer"]
                 and self.read("total") == order["amount"],
-                "Sipariş bilgileri değişti.")
+                "Sipariş bilgileri değişti.", "mismatch")
         if self.read("payment") == "Ödendi":
             return
         unmatched = [m for m in self.movements if m["matched"] == "—"]
@@ -101,27 +103,27 @@ class Batch:
         matches = [m for m in unmatched if self.matches(m, number, order, loose)]
         if approved_ref:
             matches = [m for m in matches if m["ref"] == approved_ref]
-            require(len(matches) == 1, "Onaylanan banka hareketi artık uygun değil.")
+            require(len(matches) == 1, "Onaylanan banka hareketi artık uygun değil.", "payment")
         if not matches:
             near = [m for m in unmatched if self.matches(m, number, order, loose=True)]
             if near:
-                require(len(near) == 1, "Birden fazla banka hareketi bulundu.")
+                require(len(near) == 1, "Birden fazla banka hareketi bulundu.", "payment")
                 entry = near[0]
                 return Outcome("review", f"Gönderen adı farklı yazılmış · {entry['sender']} · {entry['amount']}. "
-                               "Dekontu personel onaylamalı.", movement=entry["ref"],
+                               "Dekontu personel onaylamalı.", movement=entry["ref"], cause="payment",
                                candidates=self.candidates(entry, loose=True))
             hours = int(self.read("hours"))
             if hours >= 72:
                 return Outcome("waiting", f"Gecikmiş havale · {hours} saat · {order['customer']} · {order['amount']}",
                                overdue=True)
             return Outcome("waiting", "Banka havalesi bekleniyor.")
-        require(len(matches) == 1, "Birden fazla banka hareketi bulundu.")
+        require(len(matches) == 1, "Birden fazla banka hareketi bulundu.", "payment")
         entry = matches[0]
         candidates = self.candidates(entry, loose)
         if len(candidates) > 1 and not approved_ref:
             return Outcome("review", f"{entry['sender']} · {entry['amount']} için birden fazla sipariş var.",
-                           movement=entry["ref"], candidates=candidates)
-        require(number in candidates, "Banka hareketi siparişle uyuşmuyor.")
+                           movement=entry["ref"], candidates=candidates, cause="payment")
+        require(number in candidates, "Banka hareketi siparişle uyuşmuyor.", "payment")
         self.page.get_by_label("Hareket no").fill(entry["ref"])
         self.submit("Ödemeyi onayla", number)
         require(self.read("payment") == "Ödendi", "Havale doğrulanamadı.")
@@ -132,7 +134,7 @@ class Batch:
         transfer = self.page.get_by_test_id("transfer")
         if not transfer.is_visible():
             if not self.page.get_by_role("button", name="Transfer iste").is_visible():
-                return Outcome("review", "Depo ve mağaza stoğu yetersiz. Ürün siparişte korundu.")
+                return Outcome("review", "Depo ve mağaza stoğu yetersiz. Ürün siparişte korundu.", cause="stock")
             self.submit("Transfer iste", number)
         require(transfer.is_visible(), "Transfer talebi doğrulanamadı.")
         return Outcome("waiting", f"{self.read('transfer')} · Mağazadan depoya transfer bekleniyor.")
@@ -151,7 +153,7 @@ class Batch:
         except InsufficientStock:
             return self.transfer(number)
         self.open("kargo", number)
-        require(self.read("invoice") == ready.invoice_number, "Gönderinin faturası ERP ile uyuşmuyor.")
+        require(self.read("invoice") == ready.invoice_number, "Gönderinin faturası ERP ile uyuşmuyor.", "mismatch")
         tracking = self.page.get_by_test_id("tracking")
         if not tracking.is_visible():
             self.submit("Gönderi oluştur", number)
