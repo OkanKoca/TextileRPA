@@ -60,6 +60,9 @@ def process(db, run, batch, number):
 
     def report(message):
         store.event(db, run_id, message, number)
+        if run["step_delay_ms"]:
+            # Demonstration pacing only. Benchmarks enqueue runs with the default of zero.
+            sleep(run["step_delay_ms"] / 1000)
         ensure_running(db, run_id)
 
     def checkpoint(invoice):

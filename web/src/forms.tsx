@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, Boxes, Check, Clock3, ClipboardCheck, Package, Play, X } from 'lucide-react'
-import { api, date, simulation, type Review, type Run, type Schedule } from './api'
+import { api, date, seconds, simulation, speeds, type Review, type Run, type Schedule } from './api'
 
 export function OrderLink({ no }: { no: string }) {
   return <a className="link" target="_blank" rel="noreferrer"
@@ -66,11 +66,13 @@ export function Start({ close, saved }: Actions) {
   const [single, setSingle] = useState(false)
   const [number, setNumber] = useState('')
   const [pause, setPause] = useState(false)
+  const [delay, setDelay] = useState(0)
   return <Dialog title="Yeni çalışma" close={close} button={<><Play/>Başlat</>}
     onSave={async () => {
       const run = await api<Run>('runs', 'POST', {
         scope: single ? number.trim().toUpperCase() : 'all',
-        ...(single && pause ? { pause_after_invoice: true } : {})
+        ...(single && pause ? { pause_after_invoice: true } : {}),
+        step_delay_ms: delay
       })
       saved(run.id)
     }}>
@@ -90,6 +92,12 @@ export function Start({ close, saved }: Actions) {
       <label className="check"><input type="checkbox" checked={pause}
         onChange={e => setPause(e.target.checked)}/>Faturadan sonra duraklat</label>
     </>}
+    <label>Robot hızı
+      <select value={delay} onChange={e => setDelay(Number(e.target.value))}>
+        {speeds.map(([ms, label]) => <option key={ms} value={ms}>{label}</option>)}
+      </select>
+    </label>
+    {delay > 0 && <p className="muted">Her işlem kaydından sonra {seconds(delay)} beklenir. Sonuç değişmez, süre ölçümlerinde bu çalışmayı kullanma.</p>}
     <a className="link" target="_blank" rel="noreferrer" href={simulation + '/siparisler'}>
       Simülasyondaki siparişleri gör<ArrowUpRight/>
     </a>

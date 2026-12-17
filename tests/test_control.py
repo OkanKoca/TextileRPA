@@ -47,6 +47,19 @@ def test_pause_resume_and_exclusive_run(api):
     assert api.get("/api/state").json()["active_id"] == run_id
 
 
+def test_step_delay_is_bounded_and_kept_on_the_run(api):
+    assert api.post("/api/runs", json={"step_delay_ms": -1}).status_code == 422
+    assert api.post("/api/runs", json={"step_delay_ms": 3001}).status_code == 422
+    response = api.post("/api/runs", json={"scope": "SIP-1001", "step_delay_ms": 800})
+    assert response.status_code == 202
+    assert response.json()["step_delay_ms"] == 800
+    assert api.get("/api/state").json()["runs"][0]["step_delay_ms"] == 800
+    report = api.get(f"/api/runs/{response.json()['id']}/report.xlsx")
+    book = load_workbook(BytesIO(report.content))
+    assert dict(book["Özet"].values)["Adım beklemesi"] == "800 ms"
+    book.close()
+
+
 def test_schedule_only_enqueues_due_work_once(api):
     assert api.get("/api/state").json()["schedule"] == {
         "enabled": False, "minutes": 30, "next_at": None,

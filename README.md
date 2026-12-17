@@ -118,6 +118,8 @@ flowchart LR
 | [02 · Önce ve sonra](docs/02-business-processes.md) | [04 · Veri modeli](docs/04-database-design.md) | [08 · Başarı ölçümü](docs/08-test-strategy.md) |
 | [07 · Örnek ekran](docs/07-ui-design.md) | [05 · Robotun akışı](docs/05-automation-engine.md) | [09 · Yol haritası](docs/09-roadmap.md) |
 
+Terimler için [00 · Sözlük](docs/00-sozluk.md).
+
 *Tasarım dersi · Tüm siparişler, ödemeler ve gönderiler kurgusaldır. Gerçek firma bağlantısı yoktur.*
 
 [Geliştirme önerileri](docs/13-gelistirme-onerileri.md) · [Çalışma kuralları](AGENTS.md) · [Görseller](docs/assets/gorsel-notu.md)

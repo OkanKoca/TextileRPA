@@ -15,6 +15,7 @@ export interface Run {
   cancelled: number
   errors: number
   message: string
+  step_delay_ms: number
 }
 export interface Review {
   id: number
@@ -47,6 +48,10 @@ const clock = format({ timeStyle: 'medium' })
 const stamp = format({ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 export const date = (iso: string, short = false) => (short ? clock : stamp).format(new Date(iso))
 export const scope = (run: Run) => run.scope === 'all' ? 'Tüm siparişler' : run.scope
+export const seconds = (ms: number) => (ms / 1000).toLocaleString('tr-TR') + ' sn'
+export const speeds = [[0, 'Normal'], [800, 'Yavaş'], [1800, 'Sunum']] as const
+export const speed = (ms: number) => speeds.find(([value]) => value === ms)?.[1] ?? seconds(ms)
+export const pace = (run: Run) => run.step_delay_ms ? 'Adım arası ' + seconds(run.step_delay_ms) : ''
 export const done = (run: Run) => run.status === 'completed' || run.status === 'failed'
 
 export async function api<T>(path: string, method = 'GET', body?: object): Promise<T> {

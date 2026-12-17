@@ -4,7 +4,7 @@ import {
   CirclePause, CircleX, Clock3, Download, FileText, Image, Landmark, LoaderCircle,
   PackageCheck, Pause, Play, Search, ShoppingBag, Truck, XCircle
 } from 'lucide-react'
-import { api, date, done, scope, simulation, type Item, type Run, type RunDetail } from './api'
+import { api, date, done, pace, scope, simulation, speed, type Item, type Run, type RunDetail } from './api'
 import { OrderLink } from './forms'
 
 const statuses = {
@@ -91,7 +91,7 @@ export function Summary({ run, refresh, home }: { run: Run, refresh: () => void,
         <strong>%{percent}</strong>
       </div>
       <div className="min-w-0">
-        <p className="muted">#{run.id} · {scope(run)}</p>
+        <p className="muted">#{run.id} · {scope(run)}{pace(run) && ' · ' + pace(run)}</p>
         <h3>{run.total || done(run) ? run.processed + ' / ' + run.total + ' sipariş işlendi' : 'Siparişler bekleniyor'}</h3>
         <p className={run.status === 'failed' ? 'text-red-800' : 'muted'}>{run.message || date(run.created_at)}</p>
       </div>
@@ -173,7 +173,7 @@ export function History({ runs, mode = 'all' }: { runs: Run[], mode?: 'home' | '
     : <ul>{rows.map(run => <li key={run.id}>
       <a className="record" href={'#calismalar/' + run.id}>
         <div><strong>#{run.id} · {scope(run)}</strong><p className="muted">{date(run.created_at)}</p></div>
-        <span className="muted source">{run.source === 'schedule' ? 'Zamanlanmış' : 'Manuel'}</span>
+        <span className="muted source">{run.source === 'schedule' ? 'Zamanlanmış' : 'Manuel'}{run.step_delay_ms ? ' · ' + speed(run.step_delay_ms) : ''}</span>
         <span className="muted quantity">{run.processed}/{run.total} sipariş</span>
         <Badge status={run.status}/>
         {!report && <ChevronRight className="muted"/>}

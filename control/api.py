@@ -35,6 +35,7 @@ async def guard(request: Request, call_next):
 class Start(BaseModel):
     scope: str = Field(default="all", pattern=r"^(all|SIP-[0-9]{4})$")
     pause_after_invoice: bool = False
+    step_delay_ms: int = Field(default=0, ge=0, le=3000)
 
 
 class Schedule(BaseModel):
@@ -77,7 +78,8 @@ def start(request: Start):
     if request.pause_after_invoice and request.scope == "all":
         raise HTTPException(422, "Kesinti deneyi için tek sipariş seçin.")
     with store.database() as db:
-        run_id = store.enqueue(db, request.scope, "manual", request.pause_after_invoice)
+        run_id = store.enqueue(db, request.scope, "manual", request.pause_after_invoice,
+                               step_delay=request.step_delay_ms)
         if not run_id:
             raise HTTPException(409, BUSY)
         return store.summary(db, run_id)

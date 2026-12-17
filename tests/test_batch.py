@@ -20,8 +20,8 @@ def db(application):
         yield conn
 
 
-def perform(db, page, base_url, scope="all", pause=False):
-    run_id = store.enqueue(db, scope, "manual", pause)
+def perform(db, page, base_url, scope="all", pause=False, step_delay=0):
+    run_id = store.enqueue(db, scope, "manual", pause, step_delay=step_delay)
     worker.execute(db, worker.claim(db), page, base_url)
     return store.details(db, run_id)
 
@@ -88,3 +88,24 @@ def test_reset_between_pause_and_resume(db, base_url, page, posts, client):
     result = store.details(db, run["id"])
     assert result["status"] == "failed" and "Veri seti değişti" in result["message"]
     assert posts == ["/erp/fatura"]
+
+
+def test_step_delay_changes_pace_not_result(db, base_url, page, posts, client, monkeypatch):
+    from simulation import demo
+    from simulation.db import Session
+
+    waits = []
+    monkeypatch.setattr(worker, "sleep", waits.append)
+    fields = ("status", "message", "invoice", "tracking", "carrier")
+    results = []
+    for delay in (0, 1800):
+        with Session.begin() as session:
+            demo.reset(session, *demo.current(session, locked=True))
+        posts.clear()
+        waits.clear()
+        item, = perform(db, page, base_url, "SIP-1001", step_delay=delay)["items"]
+        results.append(([item[k] for k in fields], list(posts), 1.8 in waits))
+    # Retry back-off also sleeps, so only the demonstration wait is checked.
+    assert results[0][:2] == results[1][:2]
+    assert results[0][0][0] == "shipped"
+    assert (results[0][2], results[1][2]) == (False, True)

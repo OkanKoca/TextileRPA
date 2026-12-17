@@ -62,6 +62,7 @@ def workbook(run):
     sheet(book, "Özet", ["TextileRPA · Simülasyon", f"Çalışma {run['id']}"], [34, 36], [
         ("Başlangıç · Türkiye", run["created_at"].astimezone(ISTANBUL).strftime("%d.%m.%Y %H:%M")),
         ("Veri seti", run["dataset"]), ("Toplam sipariş", run["total"]), ("İşlenen", len(items)),
+        ("Adım beklemesi", f"{run['step_delay_ms']} ms" if run["step_delay_ms"] else "Yok"),
         *((LABELS[key], totals[key]) for key in ("shipped","review","waiting","cancelled","error")),
         ("Benzersiz paket", sum(packages.values())), *sorted(packages.items())
     ])

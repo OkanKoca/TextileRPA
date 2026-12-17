@@ -18,6 +18,8 @@
 
 İki sipariş aynı havalenin adayı olduğu için 5 siparişe 4 inceleme kaydı düştü.
 
+> **17 Aralık 2026 güncellemesi** · Bu kayıt 12 Aralık ölçümüdür. Doğrulama testleri ve robot hızı eklendikten sonra `tests` servisinde 37, `robot-tests` servisinde 18 test geçti. Alembic head `0005_step_delay`.
+
 Docker Engine 29.9.3 ve Compose 5.7.1 kullanıldı. `--no-cache` ile npm 84 paket kurdu, pip bağımlılıkları kurdu ve Playwright Chromium 160.0.8195.19 indirdi. Docker temel imajları ve ortak katmanları yeniden kullandı. Derleme sırasında pip yönetici yetkisiyle çalıştığını bildirdi. Kurulum tamamlandı.
 
 <details>

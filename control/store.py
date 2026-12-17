@@ -17,11 +17,11 @@ def event(db, run_id, message, order_no=None, level="info", screenshot=None):
                   VALUES (%s,%s,%s,%s,%s)""", (run_id, order_no, message, level, screenshot))
 
 
-def enqueue(db, scope, source, pause=False, dataset=None, approved_ref=None):
+def enqueue(db, scope, source, pause=False, dataset=None, approved_ref=None, step_delay=0):
     row = db.execute("""
-        INSERT INTO runs(scope,source,pause_after_invoice,dataset,approved_ref)
-        VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING id
-    """, (scope, source, pause, dataset, approved_ref)).fetchone()
+        INSERT INTO runs(scope,source,pause_after_invoice,dataset,approved_ref,step_delay_ms)
+        VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING id
+    """, (scope, source, pause, dataset, approved_ref, step_delay)).fetchone()
     if row:
         event(db, row["id"], "Görev sıraya alındı.")
         return row["id"]
@@ -29,7 +29,7 @@ def enqueue(db, scope, source, pause=False, dataset=None, approved_ref=None):
 
 SUMMARY = """
     SELECT r.id, r.scope, r.source, r.status, r.created_at, r.finished_at, r.message,
-           r.dataset, coalesce(cardinality(r.orders),0) AS total, count(i.order_no) AS processed,
+           r.dataset, r.step_delay_ms, coalesce(cardinality(r.orders),0) AS total, count(i.order_no) AS processed,
            count(*) FILTER(WHERE i.status='shipped') AS shipped,
            count(*) FILTER(WHERE i.status='review') AS review,
            count(*) FILTER(WHERE i.status='waiting') AS waiting,

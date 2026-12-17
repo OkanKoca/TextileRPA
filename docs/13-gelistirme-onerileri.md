@@ -2,7 +2,7 @@
 
 [Ana sayfa](../README.md) · [Yol haritası](09-roadmap.md)
 
-Bu beş özellik öneri aşamasında. Mevcut panel çalışma durumunu ve işlem günlüğünü gösteriyor. Kırmızı çerçeveli sunum önceden kaydedilmiş ekranları, [süre karşılaştırması](deney.html) ise bağımsız bir sayfayı kullanıyor.
+Robot hızı ayarı uygulandı. Diğer dört özellik öneri aşamasında. Mevcut panel çalışma durumunu ve işlem günlüğünü gösteriyor. Kırmızı çerçeveli sunum önceden kaydedilmiş ekranları, [süre karşılaştırması](deney.html) ise bağımsız bir sayfayı kullanıyor.
 
 ## 1. Robotun baktığı alanı canlı gösterme
 
@@ -11,11 +11,12 @@ Operatör, etkin siparişin ekranında robotun okuduğu alanı veya tıklayacağ
 - **Örnek** · SIP-1004 işlenirken önce havale satırı, sonra hareket numarası alanı, ardından ödeme onay düğmesi vurgulanır.
 - **Kontrol** · Çerçeve, sayfa kaydığında veya yeniden boyutlandığında seçilen öğeyi takip eder. İzleme kapatılırsa işlem devam eder.
 
-## 2. Robot hızını ayarlama
+## 2. Robot hızını ayarlama · Uygulandı
 
-Operatör sunum sırasında adımlar arasında bekleme süresi seçebilir. Normal çalışmada ek bekleme uygulanmaz.
+Operatör **Çalışma başlat** penceresinde **Normal**, **Yavaş** (0,8 sn) veya **Sunum** (1,8 sn) seçer. Bekleme robotun her işlem kaydından sonra uygulanır. Normal çalışmada ek bekleme yoktur.
 
-- **Kontrol** · Aynı sipariş farklı hızlarda aynı sonucu verir. Sunum için eklenen bekleme süreleri performans ölçümüne karışmaz.
+- **Kontrol** · `test_step_delay_changes_pace_not_result` SIP-1001'i iki hızda işler. Sipariş sonucu ve hedef ekranlara giden istekler aynı kalır.
+- **Ölçüm** · Süre deneyleri beklemesiz sıraya alınır. Beklemeli çalışma listede hız adıyla işaretlenir. Excel özetinde **Adım beklemesi** satırı yer alır.
 
 ## 3. Panelden hata senaryosu başlatma
 
