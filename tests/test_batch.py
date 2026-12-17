@@ -109,3 +109,27 @@ def test_step_delay_changes_pace_not_result(db, base_url, page, posts, client, m
     assert results[0][:2] == results[1][:2]
     assert results[0][0][0] == "shipped"
     assert (results[0][2], results[1][2]) == (False, True)
+
+
+def test_sender_spelling_waits_for_operator_approval(db, base_url, page, posts, client):
+    db.execute("UPDATE bank.movements SET sender='ECE ORNEK' WHERE ref='HV-1004'")
+    item, = perform(db, page, base_url, "SIP-1004")["items"]
+    assert item["status"] == "review" and "Gönderen adı farklı yazılmış · ECE ORNEK" in item["message"]
+    assert not posts
+    case, = store.snapshot()["reviews"]
+    assert (case["movement"], case["candidates"]) == ("HV-1004", ["SIP-1004"])
+    with TestClient(app) as api:
+        decision = api.post(f"/api/reviews/{case['id']}/resolve",
+                            json={"order_no": "SIP-1004", "note": "Dekonttaki ad aynı müşteri."})
+        assert decision.status_code == 200
+    worker.execute(db, worker.claim(db), page, base_url)
+    item, = store.details(db, decision.json()["run_id"])["items"]
+    assert item["tracking"] == "KRG-1004"
+    assert posts == ["/magaza/odeme", "/erp/fatura", "/magaza/hazir", "/kargo/gonder"]
+
+
+def test_different_sender_is_not_a_spelling_difference(db, base_url, page, posts, client):
+    db.execute("UPDATE bank.movements SET sender='ECE ORNEKLER' WHERE ref='HV-1004'")
+    item, = perform(db, page, base_url, "SIP-1004")["items"]
+    assert (item["status"], item["message"]) == ("waiting", "Banka havalesi bekleniyor.")
+    assert not posts and not store.snapshot()["reviews"]

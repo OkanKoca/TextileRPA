@@ -3,6 +3,13 @@ from dataclasses import dataclass
 
 from .workflow import InsufficientStock, check_screen, navigate, process_order, require
 
+TURKISH = str.maketrans("çğıİöşüÇĞIÖŞÜ", "cgiiosucgiosu")
+
+
+def name_key(name):
+    # Bank statements often drop Turkish letters and change case: "ECE ORNEK" for "Ece Örnek".
+    return " ".join(name.translate(TURKISH).lower().split())
+
 
 @dataclass(frozen=True)
 class Outcome:
@@ -67,12 +74,19 @@ class Batch:
         return Outcome("cancelled", "ERP iptali doğrulandı.")
 
     @staticmethod
-    def matches(movement, number, order):
+    def matches(movement, number, order, loose=False):
         if movement["amount"] != order["amount"]:
             return False
         if movement["order-no"] != "—":
             return movement["order-no"] == number
+        if loose:
+            return name_key(movement["sender"]) == name_key(order["customer"])
         return movement["sender"] == order["customer"]
+
+    def candidates(self, entry, loose):
+        return tuple(n for n, o in self.orders.items()
+                     if o["order-state"] == "Aktif" and o["payment"] == "Bekliyor"
+                     and self.matches(entry, n, o, loose))
 
     def payment(self, number, order, approved_ref, report):
         self.open("magaza", number)
@@ -81,11 +95,21 @@ class Batch:
                 "Sipariş bilgileri değişti.")
         if self.read("payment") == "Ödendi":
             return
-        matches = [m for m in self.movements if m["matched"] == "—" and self.matches(m, number, order)]
+        unmatched = [m for m in self.movements if m["matched"] == "—"]
+        # A spelling difference is never approved automatically. The operator confirms the receipt first.
+        loose = bool(approved_ref)
+        matches = [m for m in unmatched if self.matches(m, number, order, loose)]
         if approved_ref:
             matches = [m for m in matches if m["ref"] == approved_ref]
             require(len(matches) == 1, "Onaylanan banka hareketi artık uygun değil.")
         if not matches:
+            near = [m for m in unmatched if self.matches(m, number, order, loose=True)]
+            if near:
+                require(len(near) == 1, "Birden fazla banka hareketi bulundu.")
+                entry = near[0]
+                return Outcome("review", f"Gönderen adı farklı yazılmış · {entry['sender']} · {entry['amount']}. "
+                               "Dekontu personel onaylamalı.", movement=entry["ref"],
+                               candidates=self.candidates(entry, loose=True))
             hours = int(self.read("hours"))
             if hours >= 72:
                 return Outcome("waiting", f"Gecikmiş havale · {hours} saat · {order['customer']} · {order['amount']}",
@@ -93,9 +117,7 @@ class Batch:
             return Outcome("waiting", "Banka havalesi bekleniyor.")
         require(len(matches) == 1, "Birden fazla banka hareketi bulundu.")
         entry = matches[0]
-        candidates = tuple(n for n, o in self.orders.items()
-                           if o["order-state"] == "Aktif" and o["payment"] == "Bekliyor"
-                           and self.matches(entry, n, o))
+        candidates = self.candidates(entry, loose)
         if len(candidates) > 1 and not approved_ref:
             return Outcome("review", f"{entry['sender']} · {entry['amount']} için birden fazla sipariş var.",
                            movement=entry["ref"], candidates=candidates)

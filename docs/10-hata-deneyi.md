@@ -4,6 +4,8 @@
 
 **Robot 14 planlı hatanın 14’ünü tespit etti.** Bu deneyde %95 hedefini geçti. Dört hatasız kontrolde yanlış alarm üretmedi.
 
+> **17 Aralık 2026 güncellemesi** · Bankanın farklı yazdığı gönderen adı (`ECE ORNEK`) 15. planlı hata olarak eklendi. Önceki kod bu havaleyi görmüyor, siparişi uyarısız bekletiyordu. Yeni koşuda robot 15 hatanın 15'ini tespit etti ve ödemeyi personel onayına bıraktı. Dört hatasız kontrolde yanlış alarm yok. 19 test geçti · 24,06 saniye. Aşağıdaki tablo ve ölçüm 12 Aralık kaydıdır.
+
 ```mermaid
 flowchart TB
     A[18 bağımsız vaka] --> B[14 planlı hata]

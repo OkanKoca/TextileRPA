@@ -110,7 +110,17 @@ def test_payment_reference_can_only_be_used_once(client, post):
     assert match(winner).status_code == 200
 
 
-@pytest.mark.parametrize("field,value", [("order_no", "SIP-1003"), ("sender", "Yanlış Kişi")])
+@pytest.mark.parametrize("sender", ["ECE ORNEK", "  ece   örnek "])
+def test_bank_spelling_of_the_same_name_is_accepted(client, post, sender):
+    from simulation.db import Movement, Session
+
+    with Session.begin() as db:
+        db.get(Movement, "HV-1004").sender = sender
+    assert post("/magaza/odeme", 1004, movement="HV-1004").status_code == 200
+    assert 'data-testid="payment">Ödendi<' in client.get("/magaza?no=SIP-1004").text
+
+
+@pytest.mark.parametrize("field,value", [("order_no", "SIP-1003"), ("sender", "Yanlış Kişi"), ("sender", "ECE ORNEKLER")])
 def test_correct_amount_alone_does_not_authorize_payment(client, post, field, value):
     from simulation.db import Movement, Session
 

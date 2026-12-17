@@ -37,6 +37,16 @@ class RuleError(Exception):
     pass
 
 
+TURKISH = str.maketrans("çğıİöşüÇĞIÖŞÜ", "cgiiosucgiosu")
+
+
+def same_person(sender, customer):
+    # The clerk accepts "ECE ORNEK" for "Ece Örnek" but not a different name.
+    def key(name):
+        return " ".join(name.translate(TURKISH).lower().split())
+    return key(sender) == key(customer)
+
+
 def validate_order(order):
     if order.state != "Aktif":
         raise RuleError("İptal sürecindeki sipariş işlenemez.")
@@ -80,7 +90,7 @@ def confirm_payment(db, order, stock, invoice, *, movement):
     if entry.order_no:
         if entry.order_no != order.number:
             raise RuleError("Açıklamadaki sipariş numarası farklı.")
-    elif entry.sender != order.customer:
+    elif not same_person(entry.sender, order.customer):
         raise RuleError("Gönderen adı siparişle uyuşmuyor.")
     if entry.matched == order.number and order.paid:
         return
